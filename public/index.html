@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Velour — uncensored AI models, uncut</title>
+<meta name="description" content="The marketplace for uncensored AI models. Try them, compare them, run them through one API. Nothing cut.">
+<link rel="icon" href="/assets/logo.png">
+<link rel="stylesheet" href="/hero.css">
+</head>
+<body>
+<div class="sky" aria-hidden="true"></div>
+<div class="board" id="board"><canvas id="gl" aria-hidden="true"></canvas></div>
+<div class="ui" id="ui">
+  <a class="logo" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.6" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="10.9" y="1" width="2.2" height="22" fill="currentColor"/></svg>Velour</a>
+  <nav class="links"><a href="/models">MODELS</a><a href="/chat">CHAT</a><a href="https://github.com/velourdev/velour">GITHUB</a></nav>
+  <a class="btn" href="#" data-wallet>WALLET</a>
+  <h1 class="h h1">Models,
+left uncut.</h1>
+  <div class="stat s1"><i></i><div><b id="statModels">—</b><span>MODELS ON THE BOLT</span></div></div>
+  <div class="stat s2"><i></i><div><b id="statUncut">—</b><span>SERVED UNMODERATED</span></div></div>
+  <div class="stat s3"><i></i><div><b>1 API</b><span>FOR EVERY
+MODEL</span></div></div>
+  <p class="h h2">Nothing<br>is cut.</p>
+  <p class="tag">The marketplace for uncensored AI models.<br>Try them, compare them, run them through one API</p>
+  <form class="ask" id="ask">
+    <div class="ask-tab"><i></i><span id="askCount">UNCUT MODELS</span></div>
+    <div class="ask-panel" id="askPanel" hidden>
+      <input id="askFind" type="search" placeholder="Search models" autocomplete="off" spellcheck="false" aria-label="Search models">
+      <div class="ask-opts" id="askOpts" role="listbox"></div>
+    </div>
+    <textarea id="askInput" placeholder="Say anything." aria-label="Message"></textarea>
+    <div class="ask-row">
+      <button type="button" class="ask-model" id="askModel" aria-haspopup="listbox" aria-expanded="false"><i></i><b id="askName">Choose a model</b><span>▾</span></button>
+      <button type="submit" class="ask-send">SEND</button>
+    </div>
+  </form>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const form = $('ask'), input = $('askInput'), panel = $('askPanel'), find = $('askFind'), opts = $('askOpts'), pick = $('askModel');
+  let models = [], model = '';
+  const recall = () => { try { return localStorage.getItem('velour.model.v1') || ''; } catch { return ''; } };
+
+  function setModel(id) {
+    model = id;
+    const m = models.find(x => x.id === id);
+    $('askName').textContent = m ? m.maker + ' / ' + m.name : 'Choose a model';
+  }
+  function renderOpts() {
+    const q = find.value.trim().toLowerCase();
+    const rows = models.filter(m => !m.moderated && (!q || m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q)));
+    opts.innerHTML = rows.slice(0, 100).map(m => `<button type="button" class="ask-opt${m.id === model ? ' on' : ''}" role="option" data-id="${esc(m.id)}"><b>${esc(m.name)}</b><small>${esc(m.maker)}</small></button>`).join('')
+      || '<div class="ask-opt"><small>No match</small></div>';
+  }
+  function toggle(open) {
+    panel.hidden = !open;
+    pick.setAttribute('aria-expanded', String(open));
+    if (open) { find.value = ''; renderOpts(); find.focus(); }
+  }
+  pick.onclick = () => toggle(panel.hidden);
+  find.oninput = renderOpts;
+  find.onkeydown = e => { if (e.key === 'Enter') e.preventDefault(); };
+  opts.onclick = e => { const b = e.target.closest('[data-id]'); if (b) { setModel(b.dataset.id); try { localStorage.setItem('velour.model.v1', model); } catch {} toggle(false); input.focus(); } };
+  document.addEventListener('pointerdown', e => { if (!panel.hidden && !panel.contains(e.target) && !pick.contains(e.target)) toggle(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') toggle(false); });
+  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text) { input.focus(); return; }
+    try { sessionStorage.setItem('velour.pending.v1', JSON.stringify({ text, model })); } catch {}
+    location.href = '/chat';
+  });
+
+  fetch('/api/models').then(r => r.ok ? r.json() : null).then(d => {
+    if (!d || !d.models) return;
+    models = d.models.slice().sort((a, b) => b.created - a.created);
+    const uncut = models.filter(m => !m.moderated);
+    $('statModels').textContent = models.length.toLocaleString('en-US');
+    $('statUncut').textContent = uncut.length.toLocaleString('en-US');
+    $('askCount').textContent = uncut.length + ' MODELS, UNCUT';
+    const last = recall();
+    const first = uncut.find(m => m.outputs.length === 1) || models[0];
+    setModel(models.some(m => m.id === last) ? last : first ? first.id : '');
+  }).catch(() => {});
+})();
+</script>
+<script src="/bust.js"></script>
+<script src="/wallet.js"></script>
+
+</body>
+</html>

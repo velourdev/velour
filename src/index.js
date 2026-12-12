@@ -1,0 +1,387 @@
+// Velour worker. Static pages are served from ./public; this handles /api/* and host routing.
+import { verifyMessage, isAddress, getAddress } from 'viem';
+
+const MODELS_TTL = 600;          // seconds
+const MAX_MESSAGES = 80;
+const MAX_CHARS = 400_000;
+const MAX_OUTPUT_TOKENS = 4096;
+const CHAIN_ID = 4663;           // Robinhood Chain
+const NONCE_TTL = 10 * 60;       // seconds
+const SESSION_TTL = 30 * 24 * 3600;
+const COOKIE = 'velour_session';
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    const path = url.pathname;
+
+    if (!path.startsWith('/api/')) return pages(request, url, env);
+
+    try {
+      if (path === '/api/models' && request.method === 'GET') return await listModels(url, env, ctx);
+      if (path === '/api/waitlist' && request.method === 'GET') return await waitlist(env);
+      if (path === '/api/me' && request.method === 'GET') return await me(request, env);
+
+      if (request.method === 'POST') {
+        if (!sameOrigin(request, url)) return json({ error: 'Forbidden' }, 403);
+        if (path === '/api/auth/nonce') return await authNonce(request, url, env);
+        if (path === '/api/auth/verify') return await authVerify(request, url, env);
+        if (path === '/api/auth/logout') return json({ ok: true }, 200, { 'set-cookie': cookie(url, env, '', 0) });
+        if (path === '/api/chat') return await chat(request, env, ctx);
+      }
+      return json({ error: 'Not found' }, 404);
+    } catch (err) {
+      console.error(err);
+      return json({ error: 'Something went wrong on our side.' }, 500);
+    }
+  },
+};
+
+/* ---------- pages ---------- */
+
+// The root domain shows the coming-soon page; the app lives on the beta host.
+function pages(request, url, env) {
+  const host = url.hostname;
+  const root = env.ROOT_HOST;
+  if (root && (host === root || host === 'www.' + root)) {
+    if (url.pathname === '/') return env.ASSETS.fetch(new Request(new URL('/soon', url), request));
+    if (/^\/(models|chat)\/?$/.test(url.pathname)) {
+      return Response.redirect(`https://${env.APP_HOST}${url.pathname}${url.search}`, 302);
+    }
+  }
+  return env.ASSETS.fetch(request);
+}
+
+function json(body, status = 200, headers = {}) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers },
+  });
+}
+
+// Browser calls that change state must come from our own pages.
+function sameOrigin(request, url) {
+  const origin = request.headers.get('origin');
+  if (!origin) return true;
+  try { return new URL(origin).host === url.host; } catch { return false; }
+}
+
+/* ---------- signing helpers ---------- */
+
+const enc = new TextEncoder();
+async function hmac(env, text) {
+  if (!env.SESSION_SECRET) throw new Error('SESSION_SECRET is not set');
+  const key = await crypto.subtle.importKey('raw', enc.encode(env.SESSION_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(text)));
+  return [...sig].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function equal(a, b) {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+const now = () => Math.floor(Date.now() / 1000);
+
+function cookie(url, env, value, maxAge) {
+  const parts = [`${COOKIE}=${value}`, 'Path=/', 'HttpOnly', 'SameSite=Lax', `Max-Age=${maxAge}`];
+  if (url.protocol === 'https:') parts.push('Secure');
+  const root = env.ROOT_HOST;
+  if (root && (url.hostname === root || url.hostname.endsWith('.' + root))) parts.push(`Domain=${root}`);
+  return parts.join('; ');
+}
+
+async function session(request, env) {
+  const raw = (request.headers.get('cookie') || '').split(/;\s*/).find(c => c.startsWith(COOKIE + '='));
+  if (!raw) return null;
+  const [address, exp, sig] = raw.slice(COOKIE.length + 1).split('.');
+  if (!address || !exp || !sig || Number(exp) < now()) return null;
+  if (!equal(sig, await hmac(env, `session:${address}:${exp}`))) return null;
+  return address;
+}
+
+/* ---------- wallet sign-in ---------- */
+
+function signInMessage(host, address, nonce, issuedAt) {
+  return `${host} wants you to sign in with your Ethereum account:
+${address}
+
+Join Velour. Signing is free and sends no transaction.
+
+URI: https://${host}
+Version: 1
+Chain ID: ${CHAIN_ID}
+Nonce: ${nonce}
+Issued At: ${issuedAt}`;
+}
+
+async function readAddress(request) {
+  let body;
+  try { body = await request.json(); } catch { return {}; }
+  if (!body || typeof body.address !== 'string' || !isAddress(body.address)) return { body };
+  return { body, address: getAddress(body.address) };
+}
+
+async function authNonce(request, url, env) {
+  const { address } = await readAddress(request);
+  if (!address) return json({ error: 'That is not a wallet address.' }, 400);
+  const ts = now().toString(36).padStart(8, '0');
+  const nonce = ts + (await hmac(env, `nonce:${address}:${ts}`)).slice(0, 24);
+  const issuedAt = new Date().toISOString();
+  return json({ nonce, issuedAt, message: signInMessage(url.host, address, nonce, issuedAt), chainId: CHAIN_ID });
+}
+
+async function authVerify(request, url, env) {
+  const { body, address } = await readAddress(request);
+  if (!address) return json({ error: 'That is not a wallet address.' }, 400);
+  const { nonce, issuedAt, signature } = body;
+  if (typeof nonce !== 'string' || nonce.length !== 32 || typeof issuedAt !== 'string' || issuedAt.length > 40 ||
+      typeof signature !== 'string' || !/^0x[0-9a-fA-F]{130}$/.test(signature)) {
+    return json({ error: 'Malformed sign-in.' }, 400);
+  }
+  const ts = nonce.slice(0, 8);
+  const age = now() - parseInt(ts, 36);
+  if (!(age >= 0 && age <= NONCE_TTL) || !equal(nonce.slice(8), (await hmac(env, `nonce:${address}:${ts}`)).slice(0, 24))) {
+    return json({ error: 'That sign-in request expired. Try again.' }, 400);
+  }
+  let ok = false;
+  try { ok = await verifyMessage({ address, message: signInMessage(url.host, address, nonce, issuedAt), signature }); } catch {}
+  if (!ok) return json({ error: 'The signature did not match this wallet.' }, 401);
+
+  // First come, first served: the insert assigns the next position and decides the whitelist in one statement.
+  const cap = Number(env.WAITLIST_CAP) || 0;
+  const credit = Math.round((Number(env.FREE_CREDIT_USD) || 0) * 1e6);
+  await env.DB.prepare(
+    `INSERT INTO wallets (address, position, whitelisted, credit_micro, created_at)
+     SELECT ?1, COUNT(*) + 1, CASE WHEN COUNT(*) < ?2 THEN 1 ELSE 0 END, CASE WHEN COUNT(*) < ?2 THEN ?3 ELSE 0 END, ?4
+     FROM wallets WHERE true
+     ON CONFLICT(address) DO NOTHING`
+  ).bind(address, cap, credit, now()).run();
+
+  const exp = now() + SESSION_TTL;
+  const value = `${address}.${exp}.${await hmac(env, `session:${address}:${exp}`)}`;
+  return json(await profile(env, address), 200, { 'set-cookie': cookie(url, env, value, SESSION_TTL) });
+}
+
+async function profile(env, address) {
+  const row = await env.DB.prepare('SELECT position, whitelisted, credit_micro, spent_micro FROM wallets WHERE address = ?1').bind(address).first();
+  if (!row) return { address: null };
+  return {
+    address,
+    position: row.position,
+    whitelisted: !!row.whitelisted,
+    credit: row.credit_micro / 1e6,
+    spent: row.spent_micro / 1e6,
+  };
+}
+
+async function me(request, env) {
+  const address = await session(request, env);
+  return json(address ? await profile(env, address) : { address: null });
+}
+
+async function waitlist(env) {
+  const cap = Number(env.WAITLIST_CAP) || 0;
+  const row = await env.DB.prepare('SELECT COUNT(*) AS n FROM wallets').first();
+  const total = row ? row.n : 0;
+  return json({ cap, taken: Math.min(total, cap), total, credit: Number(env.FREE_CREDIT_USD) || 0 });
+}
+
+/* ---------- GET /api/models ---------- */
+
+async function listModels(url, env, ctx) {
+  if (!env.UPSTREAM_URL) return json({ error: 'The model list is not configured yet.' }, 503);
+  const cache = caches.default;
+  const key = new Request(url.origin + '/api/models');
+  const hit = await cache.match(key);
+  if (hit) return hit;
+
+  const res = await fetch(env.UPSTREAM_URL + '/models', { headers: { accept: 'application/json' } });
+  if (!res.ok) return json({ error: 'The model list is unavailable right now.' }, 502);
+  const { data = [] } = await res.json();
+
+  const host = hostLabel(env.UPSTREAM_URL);
+  const models = data.map(m => slim(m, host)).filter(Boolean);
+  const out = json({ models, updated: Date.now() }, 200, { 'cache-control': `public, max-age=${MODELS_TTL}` });
+  ctx.waitUntil(cache.put(key, out.clone()));
+  return out;
+}
+
+function perMillion(v) {
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 ? +(n * 1e6).toFixed(4) : null;
+}
+
+function slim(m, host) {
+  if (!m || typeof m.id !== 'string') return null;
+  if (host && m.id.toLowerCase().startsWith(host + '/')) return null;
+  const arch = m.architecture || {};
+  const pricing = m.pricing || {};
+  const priceIn = perMillion(pricing.prompt);
+  const priceOut = perMillion(pricing.completion);
+  const maker = m.id.split('/')[0];
+  // Upstream names look like "Maker: Model"; keep only the model part.
+  const name = typeof m.name === 'string' ? m.name.replace(/^[^:]{1,40}:\s+/, '') : m.id;
+  return {
+    id: m.id,
+    name,
+    maker,
+    description: cleanText(m.description, host),
+    created: m.created || 0,
+    context: m.context_length || 0,
+    moderated: !!(m.top_provider && m.top_provider.is_moderated),
+    open: !!m.is_open_weight,
+    hf: m.hugging_face_id || null,
+    inputs: Array.isArray(arch.input_modalities) ? arch.input_modalities : ['text'],
+    outputs: Array.isArray(arch.output_modalities) ? arch.output_modalities : ['text'],
+    priceIn,
+    priceOut,
+    free: priceIn === 0 && priceOut === 0,
+  };
+}
+
+/* ---------- POST /api/chat ---------- */
+
+async function chat(request, env, ctx) {
+  if (!env.UPSTREAM_URL || !env.UPSTREAM_API_KEY) {
+    return json({ error: 'Inference is not configured yet.' }, 503);
+  }
+
+  // Beta access: a signed-in, whitelisted wallet with credit left.
+  const address = await session(request, env);
+  if (!address) return json({ error: 'Connect your wallet to start a thread.', code: 'auth' }, 401);
+  const who = await profile(env, address);
+  if (!who.address) return json({ error: 'Connect your wallet to start a thread.', code: 'auth' }, 401);
+  if (!who.whitelisted) {
+    return json({ error: `You are No. ${who.position} on the waitlist. The beta is open to the first ${env.WAITLIST_CAP} wallets for now.`, code: 'waitlist' }, 403);
+  }
+
+  let body;
+  try { body = await request.json(); } catch { return json({ error: 'Invalid JSON body.' }, 400); }
+
+  const model = body && body.model;
+  if (typeof model !== 'string' || model.length > 200 || !/^[\w.\-:/~]+$/.test(model)) {
+    return json({ error: 'Pick a model first.' }, 400);
+  }
+  if (who.credit <= 0 && !model.endsWith(':free')) {
+    return json({ error: 'Your free credit is used up. Free models still work.', code: 'credit' }, 402);
+  }
+  const input = body.messages;
+  if (!Array.isArray(input) || input.length === 0 || input.length > MAX_MESSAGES) {
+    return json({ error: 'This thread is empty or too long.' }, 400);
+  }
+  let chars = 0;
+  const messages = [];
+  for (const m of input) {
+    if (!m || !['user', 'assistant', 'system'].includes(m.role) || typeof m.content !== 'string') {
+      return json({ error: 'Malformed message.' }, 400);
+    }
+    chars += m.content.length;
+    messages.push({ role: m.role, content: m.content });
+  }
+  if (chars > MAX_CHARS) return json({ error: 'This thread is too long. Start a new one.' }, 413);
+
+  const upstream = await fetch(env.UPSTREAM_URL + '/chat/completions', {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${env.UPSTREAM_API_KEY}`,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({ model, messages, stream: true, max_tokens: MAX_OUTPUT_TOKENS, usage: { include: true } }),
+  });
+
+  if (!upstream.ok || !upstream.body) {
+    let message = 'The model did not respond.';
+    try {
+      const err = await upstream.json();
+      if (err && err.error && typeof err.error.message === 'string') message = publicMessage(err.error.message);
+    } catch {}
+    const status = upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502;
+    // Never surface upstream auth problems as the visitor's fault.
+    if (status === 401 || status === 403 || status === 402) return json({ error: 'Inference is unavailable right now.' }, 502);
+    return json({ error: message }, status);
+  }
+
+  // Charge the wallet once the reply has finished streaming.
+  let settle;
+  const settled = new Promise(resolve => { settle = resolve; });
+  ctx.waitUntil(settled.then(cost => {
+    const micro = Math.max(0, Math.round((Number(cost) || 0) * 1e6));
+    if (!micro) return;
+    return env.DB.prepare(
+      'UPDATE wallets SET credit_micro = MAX(0, credit_micro - ?1), spent_micro = spent_micro + ?1 WHERE address = ?2'
+    ).bind(micro, address).run();
+  }).catch(err => console.error(err)));
+
+  return new Response(upstream.body.pipeThrough(cleanStream(settle)), {
+    headers: {
+      'content-type': 'text/event-stream; charset=utf-8',
+      'cache-control': 'no-cache, no-transform',
+      'x-accel-buffering': 'no',
+    },
+  });
+}
+
+/* ---------- keeping the upstream out of what visitors see ---------- */
+
+// "api.example.ai" -> "example": the label an upstream uses for itself.
+function hostLabel(base) {
+  try {
+    const parts = new URL(base).hostname.split('.');
+    return parts.length > 1 ? parts[parts.length - 2].toLowerCase() : parts[0].toLowerCase();
+  } catch { return ''; }
+}
+
+function cleanText(text, host) {
+  if (typeof text !== 'string') return '';
+  let t = text.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/https?:\/\/\S+/g, '');
+  if (host) {
+    t = t.split(/(?<=[.!?])\s+/).filter(s => !s.toLowerCase().includes(host)).join(' ');
+  }
+  return t.replace(/\s+/g, ' ').trim().slice(0, 600);
+}
+
+function publicMessage(message) {
+  return /https?:\/\/|\.ai\b|\.com\b|credit|api key|provider/i.test(message) ? 'The model did not respond.' : message.slice(0, 300);
+}
+
+// Re-emit only the fields the chat page needs; drop upstream comments, ids and provider names.
+// Calls done(cost) once, with the reply's cost in USD when the upstream reported one.
+function cleanStream(done) {
+  const dec = new TextDecoder(), out = new TextEncoder();
+  let buf = '', cost = 0, finished = false;
+  const finish = () => { if (!finished) { finished = true; done(cost); } };
+  const handle = (line, controller) => {
+    line = line.trim();
+    if (!line.startsWith('data:')) return;
+    const data = line.slice(5).trim();
+    if (data === '[DONE]') { controller.enqueue(out.encode('data: [DONE]\n\n')); return; }
+    let j;
+    try { j = JSON.parse(data); } catch { return; }
+    if (j.usage && typeof j.usage.cost === 'number') cost = j.usage.cost;
+    if (j.error) {
+      const message = publicMessage(String((j.error && j.error.message) || ''));
+      controller.enqueue(out.encode(`data: ${JSON.stringify({ error: { message } })}\n\n`));
+      return;
+    }
+    const d = j.choices && j.choices[0] && j.choices[0].delta;
+    if (!d) return;
+    const delta = {};
+    if (typeof d.content === 'string' && d.content) delta.content = d.content;
+    if (Array.isArray(d.images)) {
+      delta.images = d.images.map(i => i && i.image_url && i.image_url.url).filter(u => typeof u === 'string').map(url => ({ image_url: { url } }));
+    }
+    if (delta.content || (delta.images && delta.images.length)) {
+      controller.enqueue(out.encode(`data: ${JSON.stringify({ choices: [{ delta }] })}\n\n`));
+    }
+  };
+  return new TransformStream({
+    transform(chunk, controller) {
+      buf += dec.decode(chunk, { stream: true });
+      let nl;
+      while ((nl = buf.indexOf('\n')) >= 0) { handle(buf.slice(0, nl), controller); buf = buf.slice(nl + 1); }
+    },
+    flush(controller) { if (buf) handle(buf, controller); finish(); },
+    cancel() { finish(); },
+  });
+}

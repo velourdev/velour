@@ -1,0 +1,19 @@
+# OS
+.DS_Store
+
+# Local tooling
+.vscode/
+.idea/
+
+# Dependencies and builds
+node_modules/
+dist/
+
+# Cloudflare
+.wrangler/
+.dev.vars
+
+# Secrets
+.env
+.env.*
+!.env.example

@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Bolt — Velour</title>
+<meta name="description" content="Every model on Velour, off the bolt. Filter by uncut, type and price, then try one.">
+<link rel="icon" href="/assets/logo.png">
+<link rel="stylesheet" href="/app.css">
+<style>
+main{max-width:1320px;margin:0 auto;padding:0 20px 80px}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:56px 0 28px}
+.head h1{font-weight:400;font-size:clamp(44px,7vw,96px);line-height:1;letter-spacing:-.08em}
+.head p{max-width:330px;font-size:15px;line-height:1.2}
+.counts{display:flex;gap:28px;padding-bottom:22px;font-size:12px}
+.counts b{font-family:var(--sans);font-weight:500;color:var(--ink);margin-right:6px}
+
+.tools{position:sticky;top:var(--bar);z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 0;background:var(--bg);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.search{flex:1 1 240px;min-width:0;height:34px;padding:0 12px;border:1px solid var(--line-2);font-size:14px}
+.search::placeholder{color:var(--dim)}
+.search:focus{border-color:var(--ink)}
+.seg{display:flex;border:1px solid var(--line-2)}
+.seg button,.chip,.sort{height:32px;padding:0 11px;font-family:var(--mono);font-weight:400;font-size:12px;letter-spacing:-.02em;text-transform:uppercase;white-space:nowrap}
+.seg button{color:var(--dim)}
+.seg button+button{border-left:1px solid var(--line-2)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.chip{height:34px;border:1px solid var(--line-2);color:var(--dim)}
+.chip[aria-pressed="true"]{border-color:var(--ink);color:var(--ink)}
+.chip[aria-pressed="true"]::before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;background:var(--mark)}
+.sort{height:34px;border:1px solid var(--line-2);padding-right:8px;background:var(--bg);cursor:pointer}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1px;margin-top:20px;background:var(--line);border:1px solid var(--line)}
+.card{display:flex;flex-direction:column;gap:12px;min-height:206px;padding:16px;background:var(--bg);transition:background .12s}
+.card:hover{background:var(--bg-2)}
+.card .top{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px}
+.card h2{font-weight:500;font-size:19px;line-height:1.1;letter-spacing:-.04em;overflow-wrap:anywhere}
+.card p{flex:1;font-size:13px;line-height:1.3;color:var(--dim);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.card dl{display:flex;gap:18px;font-size:11px}
+.card dt{color:var(--dim)}
+.card dd{font-family:var(--sans);font-weight:500;font-size:13px;letter-spacing:0;text-transform:none;margin-top:2px}
+.card .go{margin-left:auto;align-self:flex-end;font-size:12px;opacity:0;transition:opacity .12s}
+.card:hover .go,.card:focus-visible .go{opacity:1}
+
+.state{padding:72px 0;text-align:center;font-size:13px}
+.more{display:flex;justify-content:center;padding-top:28px}
+@media (max-width:640px){
+  main{padding:0 14px 60px}
+  .head{flex-direction:column;align-items:flex-start;padding:36px 0 20px}
+  .tools{position:static}
+  .card .go{opacity:1}
+}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="/" aria-label="Velour home">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.6" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="10.9" y="1" width="2.2" height="22" fill="currentColor"/></svg>
+    Velour
+  </a>
+  <nav><a href="/models" aria-current="page">MODELS</a><a href="/chat">CHAT</a></nav>
+  <span class="grow"></span>
+  <a class="btn quiet" href="#" data-wallet>WALLET</a>
+  <a class="btn" href="/chat">NEW THREAD</a>
+</header>
+
+<main>
+  <section class="head">
+    <h1>The Bolt</h1>
+    <p>Every model on Velour, straight off the roll. Pick one and start a thread.</p>
+  </section>
+  <div class="counts mono dim" id="counts" aria-live="polite">&nbsp;</div>
+
+  <div class="tools">
+    <input class="search" id="q" type="search" placeholder="Search models or makers" autocomplete="off" spellcheck="false" aria-label="Search models">
+    <div class="seg" role="group" aria-label="Moderation">
+      <button data-scope="uncut" aria-pressed="true">Uncut</button>
+      <button data-scope="all" aria-pressed="false">All</button>
+    </div>
+    <div class="seg" role="group" aria-label="Output type">
+      <button data-type="any" aria-pressed="true">Any</button>
+      <button data-type="text" aria-pressed="false">Text</button>
+      <button data-type="image" aria-pressed="false">Image</button>
+      <button data-type="audio" aria-pressed="false">Audio</button>
+      <button data-type="video" aria-pressed="false">Video</button>
+    </div>
+    <button class="chip" data-flag="free" aria-pressed="false">Free</button>
+    <button class="chip" data-flag="open" aria-pressed="false">Open weights</button>
+    <select class="sort" id="sort" aria-label="Sort">
+      <option value="new">Newest</option>
+      <option value="cheap">Cheapest</option>
+      <option value="context">Longest context</option>
+      <option value="name">A–Z</option>
+    </select>
+  </div>
+
+  <div id="list"><div class="state mono dim">Unrolling the bolt…</div></div>
+  <div class="more" id="more" hidden><button class="btn quiet" id="moreBtn">SHOW MORE</button></div>
+</main>
+
+<script>
+(() => {
+'use strict';
+const PAGE = 60;
+const state = { q: '', scope: 'uncut', type: 'any', free: false, open: false, sort: 'new', shown: PAGE };
+let models = [];
+const $ = id => document.getElementById(id);
+const list = $('list'), more = $('more'), counts = $('counts');
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function ctx(n) { return !n ? '—' : n >= 1e6 ? (n / 1e6).toFixed(n % 1e6 ? 1 : 0) + 'M' : Math.round(n / 1e3) + 'K'; }
+function price(m) {
+  if (m.free) return 'Free';
+  if (m.priceIn == null || m.priceOut == null) return '—';
+  const f = v => '$' + (v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(2).replace(/\.?0+$/, '') : v.toFixed(3).replace(/0+$/, '').replace(/\.$/, ''));
+  return f(m.priceIn) + ' / ' + f(m.priceOut);
+}
+function kind(m) {
+  const o = m.outputs.filter(x => x !== 'text');
+  return o.length ? o.join(' + ') : 'text';
+}
+
+function filtered() {
+  const q = state.q.trim().toLowerCase();
+  let out = models.filter(m =>
+    (state.scope === 'all' || !m.moderated) &&
+    (state.type === 'any' || (state.type === 'text' ? m.outputs.length === 1 && m.outputs[0] === 'text' : m.outputs.includes(state.type))) &&
+    (!state.free || m.free) &&
+    (!state.open || m.open) &&
+    (!q || m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q)));
+  const by = {
+    new: (a, b) => b.created - a.created,
+    cheap: (a, b) => ((a.priceIn ?? 1e9) + (a.priceOut ?? 1e9)) - ((b.priceIn ?? 1e9) + (b.priceOut ?? 1e9)),
+    context: (a, b) => b.context - a.context,
+    name: (a, b) => a.name.localeCompare(b.name),
+  }[state.sort];
+  return out.sort(by);
+}
+
+function render() {
+  const rows = filtered();
+  if (!rows.length) {
+    list.innerHTML = '<div class="state mono dim">Nothing on the bolt matches. Loosen a filter.</div>';
+    more.hidden = true;
+    return;
+  }
+  list.innerHTML = '<div class="grid">' + rows.slice(0, state.shown).map(m => `
+    <a class="card" href="/chat?model=${encodeURIComponent(m.id)}">
+      <div class="top mono"><span class="dim">${esc(m.maker)}</span>
+        <span class="badge${m.moderated ? ' off' : ''}"><i class="sq"></i>${m.moderated ? 'Moderated' : 'Uncut'}</span></div>
+      <h2>${esc(m.name)}</h2>
+      <p>${esc(m.description)}</p>
+      <dl class="mono">
+        <div><dt>Context</dt><dd>${ctx(m.context)}</dd></div>
+        <div><dt>In / out per 1M</dt><dd>${price(m)}</dd></div>
+        <div><dt>Output</dt><dd>${esc(kind(m))}</dd></div>
+        <span class="go">TRY →</span>
+      </dl>
+    </a>`).join('') + '</div>';
+  more.hidden = rows.length <= state.shown;
+  $('moreBtn').textContent = `SHOW MORE (${rows.length - state.shown} LEFT)`;
+}
+
+function press(sel, attr, value) {
+  document.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', String(b.dataset[attr] === value)));
+}
+document.querySelectorAll('[data-scope]').forEach(b => b.onclick = () => { state.scope = b.dataset.scope; state.shown = PAGE; press('[data-scope]', 'scope', state.scope); render(); });
+document.querySelectorAll('[data-type]').forEach(b => b.onclick = () => { state.type = b.dataset.type; state.shown = PAGE; press('[data-type]', 'type', state.type); render(); });
+document.querySelectorAll('[data-flag]').forEach(b => b.onclick = () => { const f = b.dataset.flag; state[f] = !state[f]; state.shown = PAGE; b.setAttribute('aria-pressed', String(state[f])); render(); });
+$('q').oninput = e => { state.q = e.target.value; state.shown = PAGE; render(); };
+$('sort').onchange = e => { state.sort = e.target.value; render(); };
+$('moreBtn').onclick = () => { state.shown += PAGE; render(); };
+
+fetch('/api/models').then(r => r.ok ? r.json() : Promise.reject(r)).then(d => {
+  models = d.models || [];
+  const uncut = models.filter(m => !m.moderated).length;
+  const makers = new Set(models.map(m => m.maker)).size;
+  counts.innerHTML = `<span><b>${models.length}</b>models</span><span><b>${uncut}</b>uncut</span><span><b>${makers}</b>mills</span>`;
+  render();
+}).catch(() => {
+  list.innerHTML = '<div class="state mono dim">The bolt would not unroll. Reload to try again.</div>';
+});
+})();
+</script>
+<script src="/wallet.js"></script>
+</body>
+</html>

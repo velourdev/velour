@@ -26,11 +26,31 @@ Velour is a single place to find and run open, uncensored AI models.
 
 ## Status
 
-Early development. The marketplace and API are not live yet.
+Private beta.
+
+- [velour.sh](https://velour.sh) — waitlist. The first 100 wallets get free inference.
+- [beta.velour.sh](https://beta.velour.sh) — the app, open to whitelisted wallets.
+
+Sign-in is by wallet on Robinhood Chain. Signing is free and sends no transaction.
 
 ## Stack
 
-Built on Cloudflare.
+Built on Cloudflare: one Worker serves the pages and the API, with D1 for the waitlist and credit.
+
+## Development
+
+```bash
+npm install
+cp .dev.vars.example .dev.vars   # then fill in the values
+npx wrangler d1 migrations apply velour --local
+npm run dev
+```
+
+| Path | Contents |
+|---|---|
+| `src/index.js` | Worker: routing, wallet sign-in, waitlist, model list, chat |
+| `public/` | Pages, styles and the WebGL hero |
+| `migrations/` | Database schema |
 
 ## Contact
 
