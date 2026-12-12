@@ -3,9 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>The Bolt — Velour</title>
+<title>The Bolt | Velour</title>
 <meta name="description" content="Every model on Velour, off the bolt. Filter by uncut, type and price, then try one.">
-<link rel="icon" href="/assets/logo.png">
+<link rel="canonical" href="https://beta.velour.sh/models">
+<meta name="theme-color" content="#0D0B0B">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/icon-180.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Velour">
+<meta property="og:title" content="The Bolt | Velour">
+<meta property="og:description" content="Every model on Velour, off the bolt. Filter by uncut, type and price, then try one.">
+<meta property="og:url" content="https://beta.velour.sh/models">
+<meta property="og:image" content="https://velour.sh/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Velour mark beneath a stone arch, drawn in engraved dither">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@useVelour">
+<meta name="twitter:title" content="The Bolt | Velour">
+<meta name="twitter:description" content="Every model on Velour, off the bolt. Filter by uncut, type and price, then try one.">
+<meta name="twitter:image" content="https://velour.sh/assets/og.jpg">
 <link rel="stylesheet" href="/app.css">
 <style>
 main{max-width:1320px;margin:0 auto;padding:0 20px 80px}
@@ -44,6 +61,7 @@ main{max-width:1320px;margin:0 auto;padding:0 20px 80px}
 .state{padding:72px 0;text-align:center;font-size:13px}
 .more{display:flex;justify-content:center;padding-top:28px}
 @media (max-width:640px){
+  .bar .newthread{display:none}
   main{padding:0 14px 60px}
   .head{flex-direction:column;align-items:flex-start;padding:36px 0 20px}
   .tools{position:static}
@@ -59,8 +77,9 @@ main{max-width:1320px;margin:0 auto;padding:0 20px 80px}
   </a>
   <nav><a href="/models" aria-current="page">MODELS</a><a href="/chat">CHAT</a></nav>
   <span class="grow"></span>
+  <span class="soc"><a class="ic" href="https://github.com/velourdev/velour" rel="noopener" aria-label="Velour on GitHub" title="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a><a class="ic" href="https://x.com/useVelour" rel="noopener" aria-label="Velour on X" title="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a></span>
   <a class="btn quiet" href="#" data-wallet>WALLET</a>
-  <a class="btn" href="/chat">NEW THREAD</a>
+  <a class="btn newthread" href="/chat">NEW THREAD</a>
 </header>
 
 <main>
@@ -89,7 +108,7 @@ main{max-width:1320px;margin:0 auto;padding:0 20px 80px}
       <option value="new">Newest</option>
       <option value="cheap">Cheapest</option>
       <option value="context">Longest context</option>
-      <option value="name">A–Z</option>
+      <option value="name">A to Z</option>
     </select>
   </div>
 
@@ -107,10 +126,10 @@ const $ = id => document.getElementById(id);
 const list = $('list'), more = $('more'), counts = $('counts');
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-function ctx(n) { return !n ? '—' : n >= 1e6 ? (n / 1e6).toFixed(n % 1e6 ? 1 : 0) + 'M' : Math.round(n / 1e3) + 'K'; }
+function ctx(n) { return !n ? 'n/a' : n >= 1e6 ? (n / 1e6).toFixed(n % 1e6 ? 1 : 0) + 'M' : Math.round(n / 1e3) + 'K'; }
 function price(m) {
   if (m.free) return 'Free';
-  if (m.priceIn == null || m.priceOut == null) return '—';
+  if (m.priceIn == null || m.priceOut == null) return 'n/a';
   const f = v => '$' + (v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(2).replace(/\.?0+$/, '') : v.toFixed(3).replace(/0+$/, '').replace(/\.$/, ''));
   return f(m.priceIn) + ' / ' + f(m.priceOut);
 }

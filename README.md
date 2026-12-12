@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://velour.sh">velour.sh</a>
+  <a href="https://velour.sh">velour.sh</a> · <a href="https://x.com/useVelour">@useVelour</a>
 </p>
 
 ---
@@ -19,17 +19,17 @@
 
 Velour is a single place to find and run open, uncensored AI models.
 
-- **Catalogue** — browse models with a plain description of what each one is good at.
-- **Try** — chat with any model before paying for it.
-- **Run** — one account, one balance and one API across every model.
-- **Publish** — model makers list their work and earn from its usage.
+- **Catalogue**: browse models with a plain description of what each one is good at.
+- **Try**: chat with any model before paying for it.
+- **Run**: one account, one balance and one API across every model.
+- **Publish**: model makers list their work and earn from its usage.
 
 ## Status
 
 Private beta.
 
-- [velour.sh](https://velour.sh) — waitlist. The first 100 wallets get free inference.
-- [beta.velour.sh](https://beta.velour.sh) — the app, open to whitelisted wallets.
+- [velour.sh](https://velour.sh): waitlist. The first 100 wallets get free inference.
+- [beta.velour.sh](https://beta.velour.sh): the app, open to whitelisted wallets.
 
 Sign-in is by wallet on Robinhood Chain. Signing is free and sends no transaction.
 
@@ -54,4 +54,4 @@ npm run dev
 
 ## Contact
 
-arez@velour.sh
+arez@velour.sh · [@useVelour](https://x.com/useVelour)

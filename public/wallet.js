@@ -168,10 +168,13 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 // Any element with [data-wallet] becomes the connect / account button.
 function buttons() {
   document.querySelectorAll('[data-wallet]').forEach(b => {
-    b.textContent = !ready ? 'WALLET' : me.address ? `${short(me.address)} · ${usd(me.credit)}` : 'CONNECT WALLET';
+    const small = window.innerWidth <= 640 && !!b.closest('.bar');
+    b.textContent = !ready ? 'WALLET' : me.address ? (small ? short(me.address) : `${short(me.address)} · ${usd(me.credit)}`) : small ? 'CONNECT' : 'CONNECT WALLET';
   });
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-wallet]')) { e.preventDefault(); open(); } });
+
+window.addEventListener('resize', () => buttons());
 
 function boot() {
   document.body.appendChild(modal);

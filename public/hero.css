@@ -89,3 +89,12 @@ body.portrait .ask{bottom:16px;width:calc(100% - 32px)}
 .wait-meter{flex:1;height:8px;border:1px solid rgba(235,199,201,.24)}
 .wait-meter i{display:block;height:100%;width:0;background:var(--mark);transition:width .4s}
 a.ask-send{display:inline-flex;align-items:center;white-space:nowrap}
+
+/* top right: social icons + wallet button */
+.tr{position:absolute;z-index:5;right:calc(45*var(--u));top:calc(31*var(--u));display:flex;align-items:center;gap:max(12px,calc(22*var(--u)))}
+.tr .btn{position:static}
+.ic{display:flex;opacity:.7;transition:opacity .12s}
+.ic:hover{opacity:1}
+.ic svg{width:max(15px,calc(19*var(--u)));height:max(15px,calc(19*var(--u)))}
+body.portrait .tr{right:16px;top:14px;gap:14px}
+body.portrait .ic svg{width:17px;height:17px}

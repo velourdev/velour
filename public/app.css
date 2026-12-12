@@ -57,3 +57,9 @@ button{cursor:pointer}
 
 /* atmosphere: the dithered sky, kept faint behind app pages */
 body::before{content:"";position:fixed;inset:0;z-index:-1;background:url(/assets/backdrop.webp) center bottom/cover no-repeat;opacity:.2;pointer-events:none}
+
+.soc{display:flex;align-items:center;gap:16px}
+.ic{display:flex;opacity:.6;transition:opacity .12s}
+.ic:hover{opacity:1}
+.ic svg{width:17px;height:17px}
+@media (max-width:640px){.soc{gap:12px}.bar .btn{height:32px;padding:0 10px;font-size:12px}}
