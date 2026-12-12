@@ -26,28 +26,11 @@ Velour is a single place to find and run open, uncensored AI models.
 
 ## Status
 
-Early development. This repository currently holds the landing page; the marketplace and API are not live yet.
+Early development. The marketplace and API are not live yet.
 
 ## Stack
 
 Built on Cloudflare.
-
-## Running the landing page
-
-The page is a single static file with no build step and no dependencies.
-
-```bash
-npx serve .
-```
-
-Then open the address it prints. Any other static file server works too.
-
-## Repository layout
-
-| Path | Contents |
-|---|---|
-| `index.html` | Landing page: markup, styles and the WebGL2 renderer in one file |
-| `assets/` | Brand images |
 
 ## Contact
 
