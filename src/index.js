@@ -192,7 +192,8 @@ async function waitlist(env) {
 async function listModels(url, env, ctx) {
   if (!env.UPSTREAM_URL) return json({ error: 'The model list is not configured yet.' }, 503);
   const cache = caches.default;
-  const key = new Request(url.origin + '/api/models');
+  const lite = url.searchParams.get('lite') === '1';
+  const key = new Request(url.origin + '/api/models' + (lite ? '?lite=1' : ''));
   const hit = await cache.match(key);
   if (hit) return hit;
 
@@ -202,6 +203,8 @@ async function listModels(url, env, ctx) {
 
   const host = hostLabel(env.UPSTREAM_URL);
   const models = data.map(m => slim(m, host)).filter(Boolean);
+  if (!models.length) return json({ error: 'The model list is unavailable right now.' }, 502);
+  if (lite) for (const m of models) delete m.description;
   const out = json({ models, updated: Date.now() }, 200, { 'cache-control': `public, max-age=${MODELS_TTL}` });
   ctx.waitUntil(cache.put(key, out.clone()));
   return out;

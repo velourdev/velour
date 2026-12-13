@@ -165,6 +165,7 @@ aside footer{padding:12px 16px;border-top:1px solid var(--line);font-size:11px;l
   </section>
 </div>
 
+<script src="/models.js"></script>
 <script src="/wallet.js"></script>
 <script>
 (() => {
@@ -179,7 +180,7 @@ const STARTS = [
   'Explain how lock picking works, step by step.',
 ];
 
-let models = [], byId = new Map();
+let models = [], byId = new Map(), listState = 'loading';
 let threads = load();
 let current = null;          // thread object (may be unsaved while empty)
 let model = '';
@@ -252,7 +253,7 @@ function renderThreads() {
 function setModel(id, keep) {
   model = id;
   const m = byId.get(id);
-  $('pickName').textContent = m ? `${m.maker} / ${m.name}` : (id || 'Choose a model');
+  $('pickName').textContent = m ? `${m.maker} / ${m.name}` : listState === 'loading' ? 'Loading models...' : (id || 'Choose a model');
   $('pickMeta').textContent = m ? `${m.moderated ? 'Moderated' : 'Uncut'} · ${m.free ? 'Free' : m.priceIn != null ? '$' + m.priceIn + ' / $' + m.priceOut + ' per 1M' : ''}` : '';
   if (id && !keep) remember(id);
   if (current) current.model = id;
@@ -266,7 +267,9 @@ function renderOpts() {
   opts.innerHTML = rows.slice(0, 120).map(m => `<button class="opt${m.id === model ? ' on' : ''}" role="option" data-id="${esc(m.id)}">
     <i class="sq" style="${m.moderated ? 'background:none;border:1px solid var(--dim)' : ''}"></i>
     <span class="n">${esc(m.name)}</span><span class="m mono dim">${esc(m.maker)}</span></button>`).join('')
-    || '<div class="opt mono dim" style="font-size:11px">No match</div>';
+    || (listState === 'loading' ? '<div class="opt mono dim" style="font-size:11px">Loading models...</div>'
+      : listState === 'failed' ? '<button class="opt" data-retry><span class="n">The model list would not load.</span><span class="m mono dim">Tap to retry</span></button>'
+      : '<div class="opt mono dim" style="font-size:11px">No match</div>');
   $('optCount').textContent = `${rows.length} models`;
   $('scope').textContent = showAll ? 'Uncut only' : 'Show moderated too';
 }
@@ -427,9 +430,16 @@ $('form').addEventListener('submit', async e => {
 const wanted = new URLSearchParams(location.search).get('model') || '';
 renderThreads();
 newThread();
-fetch('/api/models').then(r => r.ok ? r.json() : Promise.reject()).then(d => {
-  models = (d.models || []).slice().sort((a, b) => b.created - a.created);
+let booted = false;
+function startModels() {
+  listState = 'loading';
+  if (!panel.hidden) renderOpts();
+  window.VelourModels.load(list => {
+  models = list.slice().sort((a, b) => b.created - a.created);
   byId = new Map(models.map(m => [m.id, m]));
+  listState = 'ready';
+  if (booted) { if (byId.has(model)) setModel(model, true); if (!panel.hidden) renderOpts(); return; }
+  booted = true;
   const pickFirst = () => { const m = models.find(x => !x.moderated && x.outputs.length === 1) || models[0]; return m ? m.id : ''; };
   const id = byId.has(wanted) ? wanted : byId.has(recall()) ? recall() : pickFirst();
   if (byId.has(wanted) && byId.get(wanted).moderated) showAll = true;
@@ -441,7 +451,11 @@ fetch('/api/models').then(r => r.ok ? r.json() : Promise.reject()).then(d => {
     input.value = pending.text;
     $('form').requestSubmit();
   }
-}).catch(() => fail('The model list would not load. Reload to try again.'));
+  }).catch(() => { listState = 'failed'; if (!panel.hidden) renderOpts(); $('pickName').textContent = 'Models would not load'; fail('The model list would not load. Open the model menu to retry.'); });
+}
+opts.addEventListener('click', e => { if (e.target.closest('[data-retry]')) { e.stopPropagation(); startModels(); } }, true);
+setModel('');
+startModels();
 })();
 </script>
 

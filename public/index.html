@@ -54,24 +54,27 @@ MODEL</span></div></div>
   </form>
 </div>
 
+<script src="/models.js"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const form = $('ask'), input = $('askInput'), panel = $('askPanel'), find = $('askFind'), opts = $('askOpts'), pick = $('askModel');
-  let models = [], model = '';
+  let models = [], model = '', state = 'loading';
   const recall = () => { try { return localStorage.getItem('velour.model.v1') || ''; } catch { return ''; } };
 
   function setModel(id) {
     model = id;
     const m = models.find(x => x.id === id);
-    $('askName').textContent = m ? m.maker + ' / ' + m.name : 'Choose a model';
+    $('askName').textContent = m ? m.maker + ' / ' + m.name : state === 'loading' ? 'Loading models...' : 'Choose a model';
   }
   function renderOpts() {
     const q = find.value.trim().toLowerCase();
     const rows = models.filter(m => !m.moderated && (!q || m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q)));
     opts.innerHTML = rows.slice(0, 100).map(m => `<button type="button" class="ask-opt${m.id === model ? ' on' : ''}" role="option" data-id="${esc(m.id)}"><b>${esc(m.name)}</b><small>${esc(m.maker)}</small></button>`).join('')
-      || '<div class="ask-opt"><small>No match</small></div>';
+      || (state === 'loading' ? '<div class="ask-opt"><small>Loading models...</small></div>'
+        : state === 'failed' ? '<button type="button" class="ask-opt" data-retry><b>The model list would not load.</b><small>Tap to retry</small></button>'
+        : '<div class="ask-opt"><small>No match</small></div>');
   }
   function toggle(open) {
     panel.hidden = !open;
@@ -93,17 +96,26 @@ MODEL</span></div></div>
     location.href = '/chat';
   });
 
-  fetch('/api/models').then(r => r.ok ? r.json() : null).then(d => {
-    if (!d || !d.models) return;
-    models = d.models.slice().sort((a, b) => b.created - a.created);
-    const uncut = models.filter(m => !m.moderated);
-    $('statModels').textContent = models.length.toLocaleString('en-US');
-    $('statUncut').textContent = uncut.length.toLocaleString('en-US');
-    $('askCount').textContent = uncut.length + ' MODELS, UNCUT';
-    const last = recall();
-    const first = uncut.find(m => m.outputs.length === 1) || models[0];
-    setModel(models.some(m => m.id === last) ? last : first ? first.id : '');
-  }).catch(() => {});
+  function start() {
+    state = 'loading'; setModel(model); if (!panel.hidden) renderOpts();
+    window.VelourModels.load(list => {
+      const firstList = !models.length;
+      models = list.slice().sort((a, b) => b.created - a.created);
+      state = 'ready';
+      const uncut = models.filter(m => !m.moderated);
+      $('statModels').textContent = models.length.toLocaleString('en-US');
+      $('statUncut').textContent = uncut.length.toLocaleString('en-US');
+      $('askCount').textContent = uncut.length + ' MODELS, UNCUT';
+      if (firstList || !models.some(m => m.id === model)) {
+        const last = recall();
+        const first = uncut.find(m => m.outputs.length === 1) || models[0];
+        setModel(models.some(m => m.id === last) ? last : first ? first.id : '');
+      } else setModel(model);
+      if (!panel.hidden) renderOpts();
+    }).catch(() => { state = 'failed'; setModel(''); if (!panel.hidden) renderOpts(); });
+  }
+  opts.addEventListener('click', e => { if (e.target.closest('[data-retry]')) { e.stopPropagation(); start(); } });
+  start();
 })();
 </script>
 <script src="/bust.js"></script>
