@@ -26,10 +26,7 @@ Velour is a single place to find and run open, uncensored AI models.
 
 ## Status
 
-Private beta.
-
-- [velour.sh](https://velour.sh): waitlist. The first 100 wallets get free inference.
-- [beta.velour.sh](https://beta.velour.sh): the app, open to whitelisted wallets.
+Coming soon. The waitlist is open at [velour.sh](https://velour.sh): the first 100 wallets get free inference at launch.
 
 Sign-in is by wallet on Robinhood Chain. Signing is free and sends no transaction.
 
