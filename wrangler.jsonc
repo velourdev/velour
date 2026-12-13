@@ -8,7 +8,8 @@
   "routes": [
     { "pattern": "velour.sh", "custom_domain": true },
     { "pattern": "www.velour.sh", "custom_domain": true },
-    { "pattern": "beta.velour.sh", "custom_domain": true }
+    { "pattern": "beta.velour.sh", "custom_domain": true },
+    { "pattern": "api.velour.sh", "custom_domain": true }
   ],
   "assets": {
     "directory": "./public",
@@ -26,6 +27,7 @@
   "vars": {
     "ROOT_HOST": "velour.sh",
     "APP_HOST": "beta.velour.sh",
+    "API_HOST": "api.velour.sh",
     "WAITLIST_CAP": "100",
     "FREE_CREDIT_USD": "1"
   }

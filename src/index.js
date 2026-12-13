@@ -15,12 +15,17 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
 
+    if (path === '/v1' || path.startsWith('/v1/')) {
+      try { return await api(request, url, env, ctx); }
+      catch (err) { console.error(err); return apiError('Something went wrong on our side.', 500, 'server_error'); }
+    }
     if (!path.startsWith('/api/')) return pages(request, url, env);
 
     try {
       if (path === '/api/models' && request.method === 'GET') return await listModels(url, env, ctx);
       if (path === '/api/waitlist' && request.method === 'GET') return await waitlist(env);
       if (path === '/api/me' && request.method === 'GET') return await me(request, env);
+      if (path === '/api/keys' && request.method === 'GET') return await listKeys(request, env);
 
       if (request.method === 'POST') {
         if (!sameOrigin(request, url)) return json({ error: 'Forbidden' }, 403);
@@ -28,6 +33,8 @@ export default {
         if (path === '/api/auth/verify') return await authVerify(request, url, env);
         if (path === '/api/auth/logout') return json({ ok: true }, 200, { 'set-cookie': cookie(url, env, '', 0) });
         if (path === '/api/chat') return await chat(request, env, ctx);
+        if (path === '/api/keys') return await createKey(request, env);
+        if (path === '/api/keys/revoke') return await revokeKey(request, env);
       }
       return json({ error: 'Not found' }, 404);
     } catch (err) {
@@ -43,9 +50,12 @@ export default {
 function pages(request, url, env) {
   const host = url.hostname;
   const root = env.ROOT_HOST;
+  if (env.API_HOST && host === env.API_HOST) {
+    return json({ name: 'Velour API', version: 'v1', endpoints: ['GET /v1/models', 'GET /v1/account', 'POST /v1/chat/completions'] });
+  }
   if (root && (host === root || host === 'www.' + root)) {
     if (url.pathname === '/') return env.ASSETS.fetch(new Request(new URL('/soon', url), request));
-    if (/^\/(models|chat)\/?$/.test(url.pathname)) {
+    if (/^\/(models|chat|keys)\/?$/.test(url.pathname)) {
       return Response.redirect(`https://${env.APP_HOST}${url.pathname}${url.search}`, 302);
     }
   }
@@ -386,5 +396,159 @@ function cleanStream(done) {
     },
     flush(controller) { if (buf) handle(buf, controller); finish(); },
     cancel() { finish(); },
+  });
+}
+
+/* ---------- access keys ---------- */
+
+const MAX_KEYS = 5;
+
+async function sha256(text) {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(text)));
+  return [...d].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+const randomHex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
+
+async function listKeys(request, env) {
+  const address = await session(request, env);
+  if (!address) return json({ error: 'Connect your wallet first.', code: 'auth' }, 401);
+  const { results } = await env.DB.prepare(
+    'SELECT id, name, prefix, created_at, last_used_at FROM api_keys WHERE address = ?1 AND revoked = 0 ORDER BY created_at DESC'
+  ).bind(address).all();
+  return json({ keys: results.map(k => ({ id: k.id, name: k.name, prefix: k.prefix, created: k.created_at, lastUsed: k.last_used_at })), max: MAX_KEYS });
+}
+
+async function createKey(request, env) {
+  const address = await session(request, env);
+  if (!address) return json({ error: 'Connect your wallet first.', code: 'auth' }, 401);
+  const who = await profile(env, address);
+  if (!who.whitelisted) return json({ error: 'Keys open up once your wallet is off the waitlist.', code: 'waitlist' }, 403);
+  let body = {};
+  try { body = await request.json(); } catch {}
+  const name = (typeof body.name === 'string' ? body.name : '').replace(/[^\w .\-]/g, '').trim().slice(0, 40) || 'Key';
+  const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM api_keys WHERE address = ?1 AND revoked = 0').bind(address).first();
+  if (count && count.n >= MAX_KEYS) return json({ error: `You can keep ${MAX_KEYS} keys. Revoke one first.` }, 400);
+  const key = 'vl_' + randomHex(24);
+  const id = randomHex(8);
+  await env.DB.prepare('INSERT INTO api_keys (id, key_hash, address, name, prefix, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)')
+    .bind(id, await sha256(key), address, name, key.slice(0, 9), now()).run();
+  // The full key is returned once and never stored.
+  return json({ id, name, prefix: key.slice(0, 9), key, created: now() });
+}
+
+async function revokeKey(request, env) {
+  const address = await session(request, env);
+  if (!address) return json({ error: 'Connect your wallet first.', code: 'auth' }, 401);
+  let body = {};
+  try { body = await request.json(); } catch {}
+  if (typeof body.id !== 'string') return json({ error: 'Which key?' }, 400);
+  await env.DB.prepare('UPDATE api_keys SET revoked = 1 WHERE id = ?1 AND address = ?2').bind(body.id, address).run();
+  return json({ ok: true });
+}
+
+// Resolves "Authorization: Bearer vl_..." to a wallet address, or null.
+async function keyAddress(request, env, ctx) {
+  const m = /^Bearer\s+(vl_[0-9a-f]{48})$/.exec(request.headers.get('authorization') || '');
+  if (!m) return null;
+  const hash = await sha256(m[1]);
+  const row = await env.DB.prepare('SELECT address FROM api_keys WHERE key_hash = ?1 AND revoked = 0').bind(hash).first();
+  if (!row) return null;
+  ctx.waitUntil(env.DB.prepare('UPDATE api_keys SET last_used_at = ?1 WHERE key_hash = ?2').bind(now(), hash).run().catch(() => {}));
+  return row.address;
+}
+
+/* ---------- public API (v1), authenticated by access key ---------- */
+
+const CORS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': 'authorization, content-type',
+  'access-control-allow-methods': 'GET, POST, OPTIONS',
+};
+const apiJson = (body, status = 200) => json(body, status, CORS);
+const apiError = (message, status, code) => apiJson({ error: { message, code } }, status);
+
+async function api(request, url, env, ctx) {
+  const path = url.pathname.replace(/\/$/, '');
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+
+  if (path === '/v1/models' && request.method === 'GET') {
+    const res = await listModels(new URL('/api/models', url), env, ctx);
+    if (!res.ok) return apiError('The model list is unavailable right now.', 502, 'unavailable');
+    const { models } = await res.json();
+    return apiJson({ data: models });
+  }
+
+  const address = await keyAddress(request, env, ctx);
+  if (!address) return apiError('Missing or invalid access key.', 401, 'invalid_key');
+
+  if (path === '/v1/account' && request.method === 'GET') {
+    const who = await profile(env, address);
+    return apiJson({ address: who.address, position: who.position, whitelisted: who.whitelisted, credit: who.credit, spent: who.spent });
+  }
+  if (path === '/v1/chat/completions' && request.method === 'POST') return await apiChat(request, env, address);
+  return apiError('Not found.', 404, 'not_found');
+}
+
+async function apiChat(request, env, address) {
+  if (!env.UPSTREAM_URL || !env.UPSTREAM_API_KEY) return apiError('Inference is unavailable right now.', 503, 'unavailable');
+  const who = await profile(env, address);
+  if (!who.address || !who.whitelisted) return apiError('This wallet is still on the waitlist.', 403, 'waitlist');
+
+  let body;
+  try { body = await request.json(); } catch { return apiError('Invalid JSON body.', 400, 'bad_request'); }
+  const model = body && body.model;
+  if (typeof model !== 'string' || model.length > 200 || !/^[\w.\-:/~]+$/.test(model)) return apiError('Unknown model.', 400, 'bad_model');
+  if (body.stream) return apiError('Streaming is not available on this endpoint yet.', 400, 'no_stream');
+  if (who.credit <= 0 && !model.endsWith(':free')) return apiError('Out of credit. Free models still work.', 402, 'no_credit');
+
+  const input = body.messages;
+  if (!Array.isArray(input) || input.length === 0 || input.length > MAX_MESSAGES) return apiError('messages is empty or too long.', 400, 'bad_request');
+  let chars = 0;
+  const messages = [];
+  for (const m of input) {
+    if (!m || !['user', 'assistant', 'system'].includes(m.role) || typeof m.content !== 'string') return apiError('Each message needs a role and text content.', 400, 'bad_request');
+    chars += m.content.length;
+    messages.push({ role: m.role, content: m.content });
+  }
+  if (chars > MAX_CHARS) return apiError('The conversation is too long.', 413, 'too_long');
+  const wanted = Number(body.max_tokens);
+  const max_tokens = Number.isFinite(wanted) ? Math.min(MAX_OUTPUT_TOKENS, Math.max(1, Math.round(wanted))) : 1024;
+  const out = { model, messages, max_tokens, usage: { include: true } };
+  if (typeof body.temperature === 'number' && body.temperature >= 0 && body.temperature <= 2) out.temperature = body.temperature;
+
+  const upstream = await fetch(env.UPSTREAM_URL + '/chat/completions', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${env.UPSTREAM_API_KEY}`, 'content-type': 'application/json' },
+    body: JSON.stringify(out),
+  });
+  let j = null;
+  try { j = await upstream.json(); } catch {}
+  if (!upstream.ok || !j || j.error) {
+    const status = upstream.status;
+    if (!j || status === 401 || status === 402 || status === 403) return apiError('Inference is unavailable right now.', 502, 'unavailable');
+    const message = j.error && typeof j.error.message === 'string' ? publicMessage(j.error.message) : 'The model did not respond.';
+    return apiError(message, status >= 400 && status < 600 ? status : 502, 'model_error');
+  }
+
+  const choice = (j.choices && j.choices[0]) || {};
+  const msg = choice.message || {};
+  const message = { role: 'assistant', content: typeof msg.content === 'string' ? msg.content : '' };
+  if (Array.isArray(msg.images)) {
+    const images = msg.images.map(i => i && i.image_url && i.image_url.url).filter(u => typeof u === 'string').map(u => ({ image_url: { url: u } }));
+    if (images.length) message.images = images;
+  }
+  const usage = j.usage || {};
+  const cost = Math.max(0, Number(usage.cost) || 0);
+  const micro = Math.round(cost * 1e6);
+  if (micro) {
+    await env.DB.prepare('UPDATE wallets SET credit_micro = MAX(0, credit_micro - ?1), spent_micro = spent_micro + ?1 WHERE address = ?2').bind(micro, address).run();
+  }
+  return apiJson({
+    id: 'chat_' + randomHex(12),
+    object: 'chat.completion',
+    created: now(),
+    model,
+    choices: [{ index: 0, message, finish_reason: typeof choice.finish_reason === 'string' ? choice.finish_reason : 'stop' }],
+    usage: { prompt_tokens: usage.prompt_tokens || 0, completion_tokens: usage.completion_tokens || 0, total_tokens: usage.total_tokens || 0, cost },
   });
 }

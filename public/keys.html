@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Keys | Velour</title>
+<meta name="description" content="Access keys for the Velour API and MCP server. Use any model from your own tools and agents.">
+<link rel="canonical" href="https://beta.velour.sh/keys">
+<meta name="theme-color" content="#0D0B0B">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/icon-180.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Velour">
+<meta property="og:title" content="Keys | Velour">
+<meta property="og:description" content="Access keys for the Velour API and MCP server. Use any model from your own tools and agents.">
+<meta property="og:url" content="https://beta.velour.sh/keys">
+<meta property="og:image" content="https://velour.sh/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Velour mark beneath a stone arch, drawn in engraved dither">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@useVelour">
+<meta name="twitter:title" content="Keys | Velour">
+<meta name="twitter:description" content="Access keys for the Velour API and MCP server. Use any model from your own tools and agents.">
+<meta name="twitter:image" content="https://velour.sh/assets/og.jpg">
+<link rel="stylesheet" href="/app.css">
+<style>
+main{max-width:860px;margin:0 auto;padding:0 20px 80px}
+.head{padding:44px 0 28px;border-bottom:1px solid var(--line)}
+.head h1{font-weight:400;font-size:clamp(40px,7vw,72px);line-height:1;letter-spacing:-.07em}
+.head p{max-width:460px;margin-top:14px;font-size:15px;line-height:1.3}
+section{padding:28px 0;border-bottom:1px solid var(--line)}
+h2{font-weight:500;font-size:20px;letter-spacing:-.04em;margin-bottom:6px}
+section>p{max-width:560px;font-size:14px;line-height:1.4;margin-bottom:16px}
+.new{display:flex;gap:10px;max-width:460px}
+[hidden]{display:none !important}
+.new input{flex:1;min-width:0;height:34px;padding:0 12px;background:none;border:1px solid var(--line-2);color:var(--ink);font:inherit;font-size:14px;border-radius:0}
+.new input:focus{outline:0;border-color:var(--ink)}
+.reveal{margin-top:16px;padding:14px;border:1px solid var(--mark)}
+.reveal b{display:block;font-weight:500;font-size:14px;margin-bottom:8px}
+.code{display:flex;align-items:flex-start;gap:10px;background:var(--bg-2);border:1px solid var(--line);padding:10px 12px}
+.code pre{flex:1;min-width:0;margin:0;font-family:var(--mono);font-size:12.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.code button{flex:none;font-family:var(--mono);font-size:11px;opacity:.6;padding:2px 0}
+.code button:hover{opacity:1}
+.rows{margin-top:18px;border-top:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px}
+.row .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row small{font-family:var(--mono);font-size:11px}
+.row button{font-family:var(--mono);font-size:11px;opacity:.6}
+.row button:hover{opacity:1;color:var(--mark)}
+.gate{font-size:14px}
+h3{font-family:var(--mono);font-weight:400;font-size:11px;letter-spacing:-.01em;text-transform:uppercase;margin:18px 0 8px}
+.err{margin-top:12px;font-size:13px;color:var(--mark)}
+@media (max-width:640px){
+  .bar .newthread,.bar .soc{display:none}
+  .row small.when{display:none}
+}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="/" aria-label="Velour home">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.6" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="10.9" y="1" width="2.2" height="22" fill="currentColor"/></svg>
+    Velour
+  </a>
+  <nav><a href="/models">MODELS</a><a href="/chat">CHAT</a><a href="/keys" aria-current="page">KEYS</a></nav>
+  <span class="grow"></span>
+  <span class="soc"><a class="ic" href="https://github.com/velourdev/velour" rel="noopener" aria-label="Velour on GitHub" title="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a><a class="ic" href="https://x.com/useVelour" rel="noopener" aria-label="Velour on X" title="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a></span>
+  <a class="btn quiet" href="#" data-wallet>WALLET</a>
+  <a class="btn newthread" href="/chat">NEW THREAD</a>
+</header>
+
+<main>
+  <div class="head">
+    <h1>Keys</h1>
+    <p>Use any model on Velour from your own tools and agents. A key spends the same credit as your wallet.</p>
+  </div>
+
+  <section>
+    <h2>Your keys</h2>
+    <p class="dim">A key is shown once, when you make it. Keep it somewhere safe, and revoke it here if it leaks.</p>
+    <div id="gate" class="gate dim">Loading...</div>
+    <form class="new" id="new" hidden>
+      <input id="name" maxlength="40" placeholder="Name, for example laptop" autocomplete="off" aria-label="Key name">
+      <button class="btn go">NEW KEY</button>
+    </form>
+    <div class="reveal" id="reveal" hidden>
+      <b>Copy this key now. It will not be shown again.</b>
+      <div class="code"><pre id="fresh"></pre><button type="button" data-copy="fresh">COPY</button></div>
+    </div>
+    <div class="err" id="err" hidden></div>
+    <div class="rows" id="rows" hidden></div>
+  </section>
+
+  <section>
+    <h2>MCP server</h2>
+    <p class="dim">Connect an agent that speaks the Model Context Protocol. It can then search the catalogue and talk to any model on its own.</p>
+    <h3 class="dim">Server address</h3>
+    <div class="code"><pre id="mcpUrl">https://mcp.velour.sh/mcp</pre><button type="button" data-copy="mcpUrl">COPY</button></div>
+    <h3 class="dim">Claude Code</h3>
+    <div class="code"><pre id="mcpCli">claude mcp add --transport http velour https://mcp.velour.sh/mcp --header "Authorization: Bearer YOUR_KEY"</pre><button type="button" data-copy="mcpCli">COPY</button></div>
+    <h3 class="dim">Other clients</h3>
+    <div class="code"><pre id="mcpJson">{
+  "mcpServers": {
+    "velour": {
+      "type": "http",
+      "url": "https://mcp.velour.sh/mcp",
+      "headers": { "Authorization": "Bearer YOUR_KEY" }
+    }
+  }
+}</pre><button type="button" data-copy="mcpJson">COPY</button></div>
+  </section>
+
+  <section>
+    <h2>API</h2>
+    <p class="dim">The same key works over plain HTTP.</p>
+    <div class="code"><pre id="curl">curl https://api.velour.sh/v1/chat/completions \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "MODEL_ID", "messages": [{"role": "user", "content": "Hello"}]}'</pre><button type="button" data-copy="curl">COPY</button></div>
+  </section>
+</main>
+
+<script src="/wallet.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const day = t => t ? new Date(t * 1000).toISOString().slice(0, 10) : 'never';
+const gate = $('gate'), form = $('new'), rows = $('rows'), err = $('err');
+const fail = msg => { err.textContent = msg; err.hidden = !msg; };
+
+async function call(path, body) {
+  const res = await fetch(path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : undefined);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Something went wrong.');
+  return data;
+}
+
+async function load() {
+  const { keys } = await call('/api/keys');
+  rows.hidden = !keys.length;
+  rows.innerHTML = keys.map(k => `<div class="row"><span class="n">${esc(k.name)}</span><small class="dim">${esc(k.prefix)}...</small><small class="dim when">made ${day(k.created)} · used ${day(k.lastUsed)}</small><button data-revoke="${esc(k.id)}">REVOKE</button></div>`).join('');
+}
+
+function paint(me) {
+  fail('');
+  if (!me || !me.address) {
+    gate.hidden = false; form.hidden = true; rows.hidden = true; $('reveal').hidden = true;
+    gate.innerHTML = 'Connect your wallet to make a key. <a href="#" data-wallet style="text-decoration:underline">CONNECT WALLET</a>';
+    return;
+  }
+  if (!me.whitelisted) {
+    gate.hidden = false; form.hidden = true; rows.hidden = true;
+    gate.textContent = `You are No. ${me.position} on the waitlist. Keys open up once your wallet is in.`;
+    return;
+  }
+  gate.hidden = true; form.hidden = false;
+  load().catch(e => fail(e.message));
+}
+
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  fail('');
+  try {
+    const k = await call('/api/keys', { name: $('name').value });
+    $('fresh').textContent = k.key;
+    $('reveal').hidden = false;
+    $('name').value = '';
+    await load();
+  } catch (e2) { fail(e2.message); }
+});
+rows.addEventListener('click', async e => {
+  const b = e.target.closest('[data-revoke]');
+  if (!b) return;
+  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'SURE?'; return; }
+  try { await call('/api/keys/revoke', { id: b.dataset.revoke }); await load(); } catch (e2) { fail(e2.message); }
+});
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-copy]');
+  if (!b) return;
+  try { await navigator.clipboard.writeText($(b.dataset.copy).textContent); b.textContent = 'COPIED'; setTimeout(() => { b.textContent = 'COPY'; }, 1400); } catch {}
+});
+window.Velour.onChange(paint);
+})();
+</script>
+</body>
+</html>
