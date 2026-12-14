@@ -2,6 +2,9 @@
 import { verifyMessage, isAddress, getAddress } from 'viem';
 
 const MODELS_TTL = 600;          // seconds
+const LOCAL_TTL = 1800;          // seconds
+const LOCAL_SOURCE = 'https://huggingface.co/api/models';
+const LOCAL_TERMS = ['uncensored', 'abliterated', 'heretic'];
 const MAX_MESSAGES = 80;
 const MAX_CHARS = 400_000;
 const MAX_OUTPUT_TOKENS = 4096;
@@ -30,6 +33,7 @@ export default {
 
     try {
       if (path === '/api/models' && request.method === 'GET') return await listModels(url, env, ctx);
+      if (path === '/api/local' && request.method === 'GET') return await listLocal(url, ctx);
       if (path === '/api/waitlist' && request.method === 'GET') return await waitlist(env);
       if (path === '/api/me' && request.method === 'GET') return await me(request, env);
       if (path === '/api/keys' && request.method === 'GET') return await listKeys(request, env);
@@ -64,13 +68,13 @@ function pages(request, url, env) {
   const docs = env.DOCS_HOST;
   if (docs && host === docs) {
     if (url.pathname === '/' || /^\/docs\/?$/.test(url.pathname)) return env.ASSETS.fetch(new Request(new URL('/docs', url), request));
-    if (/^\/(models|chat|keys)\/?$/.test(url.pathname)) return Response.redirect(`https://${env.APP_HOST}${url.pathname}${url.search}`, 302);
+    if (/^\/(models|chat|local|keys)\/?$/.test(url.pathname)) return Response.redirect(`https://${env.APP_HOST}${url.pathname}${url.search}`, 302);
   } else if (docs && root && (host === root || host.endsWith('.' + root)) && /^\/docs\/?$/.test(url.pathname)) {
     return Response.redirect(`https://${docs}/`, 302);
   }
   if (root && (host === root || host === 'www.' + root)) {
     if (url.pathname === '/') return env.ASSETS.fetch(new Request(new URL('/soon', url), request));
-    if (/^\/(models|chat|keys)\/?$/.test(url.pathname)) {
+    if (/^\/(models|chat|local|keys)\/?$/.test(url.pathname)) {
       return Response.redirect(`https://${env.APP_HOST}${url.pathname}${url.search}`, 302);
     }
   }
@@ -308,6 +312,71 @@ async function listModels(url, env, ctx) {
   const out = json({ models, updated: Date.now() }, 200, { 'cache-control': `public, max-age=${MODELS_TTL}` });
   ctx.waitUntil(cache.put(key, out.clone()));
   return out;
+}
+
+/* ---------- GET /api/local ---------- */
+
+// Open models with the guard rails taken out, as they trend on Hugging Face. Run on your own machine, not through Velour.
+async function listLocal(url, ctx) {
+  const cache = caches.default;
+  const key = new Request(url.origin + '/api/local?v=1');
+  const hit = await cache.match(key);
+  if (hit) return hit;
+
+  const fields = ['gguf', 'safetensors', 'downloads', 'likes', 'trendingScore', 'tags', 'pipeline_tag', 'createdAt', 'lastModified', 'gated', 'author'];
+  const query = term => `${LOCAL_SOURCE}?search=${term}&sort=trendingScore&limit=100&` + fields.map(f => 'expand[]=' + f).join('&');
+  const lists = await Promise.all(LOCAL_TERMS.map(async term => {
+    try {
+      const res = await fetch(query(term), { headers: { accept: 'application/json' } });
+      return res.ok ? await res.json() : [];
+    } catch { return []; }
+  }));
+  const seen = new Map();
+  for (const m of lists.flat()) {
+    if (m && typeof m.id === 'string' && !seen.has(m.id)) seen.set(m.id, m);
+  }
+  const models = [...seen.values()].map(localSlim).filter(Boolean).sort((a, b) => b.trending - a.trending);
+  if (!models.length) return json({ error: 'The library is unavailable right now.' }, 502);
+  const out = json({ models, updated: Date.now() }, 200, { 'cache-control': `public, max-age=${LOCAL_TTL}` });
+  ctx.waitUntil(cache.put(key, out.clone()));
+  return out;
+}
+
+const LOCAL_KINDS = {
+  'text-generation': 'text', 'image-text-to-text': 'vision', 'any-to-any': 'vision',
+  'text-to-image': 'image', 'image-to-image': 'image', 'text-to-video': 'video', 'image-to-video': 'video',
+  'text-to-speech': 'audio', 'text-to-audio': 'audio', 'automatic-speech-recognition': 'audio',
+};
+
+function localSlim(m) {
+  if (!/^[\w.-]+\/[\w.-]+$/.test(m.id) || (m.gated && m.gated !== false)) return null;
+  const tags = Array.isArray(m.tags) ? m.tags.filter(t => typeof t === 'string') : [];
+  const [author, name] = m.id.split('/');
+  const gguf = tags.includes('gguf');
+  const base = tags.find(t => /^base_model:[\w.-]+\/[\w.-]+$/.test(t));
+  const license = tags.find(t => t.startsWith('license:'));
+  // Size: the name says it most reliably ("35B"); fall back to the parameter count in the weights.
+  const named = name.match(/(?:^|[-_.])(\d+(?:\.\d+)?)\s?([BM])(?=$|[-_.])/i);
+  const count = Number(m.safetensors?.total) || Number(m.gguf?.total) || 0;
+  const size = named ? named[1] + named[2].toUpperCase()
+    : count >= 1e9 ? (count / 1e9).toFixed(count >= 1e10 ? 0 : 1) + 'B'
+    : count >= 1e8 ? Math.round(count / 1e6) + 'M' : null;
+  return {
+    id: m.id,
+    name,
+    author,
+    kind: LOCAL_KINDS[m.pipeline_tag] || (gguf ? 'text' : 'other'),
+    gguf,
+    size,
+    context: Number(m.gguf?.context_length) || null,
+    base: base ? base.slice('base_model:'.length) : null,
+    license: license ? license.slice('license:'.length) : null,
+    downloads: Number(m.downloads) || 0,
+    likes: Number(m.likes) || 0,
+    trending: Math.round(Number(m.trendingScore) || 0),
+    created: Date.parse(m.createdAt) || 0,
+    updated: Date.parse(m.lastModified) || 0,
+  };
 }
 
 function perMillion(v) {

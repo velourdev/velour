@@ -52,7 +52,8 @@ button{cursor:pointer}
 
 @media (max-width:640px){
   .bar{gap:12px;padding:0 14px}
-  .bar nav{gap:13px;font-size:12px}
+  .bar nav{gap:11px;font-size:12px}
+  .brand{font-size:0;gap:0}
 }
 
 /* atmosphere: the dithered sky, kept faint behind app pages */
