@@ -61,6 +61,13 @@ function pages(request, url, env) {
   if (env.API_HOST && host === env.API_HOST) {
     return json({ name: 'Velour API', version: 'v1', endpoints: ['GET /v1/models', 'GET /v1/account', 'POST /v1/chat/completions'] });
   }
+  const docs = env.DOCS_HOST;
+  if (docs && host === docs) {
+    if (url.pathname === '/' || /^\/docs\/?$/.test(url.pathname)) return env.ASSETS.fetch(new Request(new URL('/docs', url), request));
+    if (/^\/(models|chat|keys)\/?$/.test(url.pathname)) return Response.redirect(`https://${env.APP_HOST}${url.pathname}${url.search}`, 302);
+  } else if (docs && root && (host === root || host.endsWith('.' + root)) && /^\/docs\/?$/.test(url.pathname)) {
+    return Response.redirect(`https://${docs}/`, 302);
+  }
   if (root && (host === root || host === 'www.' + root)) {
     if (url.pathname === '/') return env.ASSETS.fetch(new Request(new URL('/soon', url), request));
     if (/^\/(models|chat|keys)\/?$/.test(url.pathname)) {

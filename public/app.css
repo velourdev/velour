@@ -51,8 +51,8 @@ button{cursor:pointer}
 *{scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
 
 @media (max-width:640px){
-  .bar{gap:16px;padding:0 14px}
-  .bar nav{gap:16px;font-size:12px}
+  .bar{gap:12px;padding:0 14px}
+  .bar nav{gap:13px;font-size:12px}
 }
 
 /* atmosphere: the dithered sky, kept faint behind app pages */

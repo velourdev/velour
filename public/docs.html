@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Docs | Velour</title>
+<meta name="description" content="How to use Velour: guest chat, wallets and credit, access keys, the HTTP API and the MCP server.">
+<link rel="canonical" href="https://docs.velour.sh/">
+<meta name="theme-color" content="#0D0B0B">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/icon-180.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Velour">
+<meta property="og:title" content="Docs | Velour">
+<meta property="og:description" content="How to use Velour: guest chat, wallets and credit, access keys, the HTTP API and the MCP server.">
+<meta property="og:url" content="https://docs.velour.sh/">
+<meta property="og:image" content="https://velour.sh/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Velour mark beneath a stone arch, drawn in engraved dither">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@useVelour">
+<meta name="twitter:title" content="Docs | Velour">
+<meta name="twitter:description" content="How to use Velour: guest chat, wallets and credit, access keys, the HTTP API and the MCP server.">
+<meta name="twitter:image" content="https://velour.sh/assets/og.jpg">
+<link rel="stylesheet" href="/app.css">
+<style>
+html{scroll-padding-top:calc(var(--bar) + 20px)}
+.wrap{display:grid;grid-template-columns:220px minmax(0,1fr);max-width:1080px;margin:0 auto}
+.side{position:sticky;top:var(--bar);align-self:start;height:calc(100vh - var(--bar));overflow-y:auto;padding:28px 20px 40px;border-right:1px solid var(--line)}
+.grp{display:flex;flex-direction:column;margin-bottom:22px}
+.grp span{font-size:11px;margin-bottom:8px}
+.grp a{padding:5px 0 5px 12px;border-left:1px solid var(--line);font-size:14px;line-height:1.25;color:var(--dim)}
+.grp a:hover{color:var(--ink)}
+.grp a.on{color:var(--ink);border-left-color:var(--mark)}
+main{min-width:0;padding:0 20px 120px 44px}
+.head{padding:44px 0 28px;border-bottom:1px solid var(--line)}
+.head h1{font-weight:400;font-size:clamp(40px,7vw,72px);line-height:1;letter-spacing:-.07em}
+.head p{max-width:480px;margin-top:14px;line-height:1.3}
+section{padding:32px 0;border-bottom:1px solid var(--line)}
+section:last-child{border-bottom:0}
+h2{font-weight:500;font-size:24px;letter-spacing:-.05em;margin-bottom:12px}
+h3{font-family:var(--mono);font-weight:400;font-size:11px;letter-spacing:-.01em;text-transform:uppercase;margin:20px 0 8px}
+section p,section li{max-width:640px;font-size:15px;line-height:1.5;color:rgba(235,199,201,.86)}
+section p{margin:0 0 12px}
+section ul,section ol{margin:0 0 14px 20px}
+section li{margin-bottom:6px}
+section li::marker{color:var(--mark)}
+section b{font-weight:500;color:var(--ink)}
+section p a,section li a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--mark);text-underline-offset:3px}
+code{font-family:var(--mono);font-size:.86em;padding:1px 5px;background:var(--bg-2);border:1px solid var(--line);white-space:nowrap}
+.code{display:flex;align-items:flex-start;gap:10px;margin:0 0 14px;background:var(--bg-2);border:1px solid var(--line);padding:11px 13px}
+.code pre{flex:1;min-width:0;margin:0;font-family:var(--mono);font-size:12.5px;line-height:1.55;overflow-x:auto;white-space:pre}
+.code button{flex:none;font-family:var(--mono);font-size:11px;opacity:.6;padding:2px 0}
+.code button:hover{opacity:1}
+.tw{margin:0 0 14px;overflow-x:auto;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.35}
+th{font-family:var(--mono);font-weight:400;font-size:11px;letter-spacing:-.01em;text-transform:uppercase;text-align:left;color:var(--dim);background:var(--bg-2)}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+td:first-child{white-space:nowrap}
+.jump{display:none}
+@media (max-width:820px){
+  .wrap{display:block}
+  .side{display:none}
+  main{padding:0 16px 80px}
+  .jump{display:block;position:sticky;top:var(--bar);z-index:10;margin:0 -16px;padding:10px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+  .jump select{width:100%;height:34px;padding:0 10px;border:1px solid var(--line-2);font-family:var(--mono);font-size:12px;text-transform:uppercase;background:var(--bg)}
+  html{scroll-padding-top:calc(var(--bar) + 70px)}
+  .head{padding-top:30px}
+  td:first-child{white-space:normal}
+}
+@media (max-width:640px){.bar .soc,.bar .btn{display:none}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="https://velour.sh" aria-label="Velour home">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.6" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="10.9" y="1" width="2.2" height="22" fill="currentColor"/></svg>
+    Velour
+  </a>
+  <nav><a href="/models">MODELS</a><a href="/chat">CHAT</a><a href="/keys">KEYS</a><a href="/docs" aria-current="page">DOCS</a></nav>
+  <span class="grow"></span>
+  <span class="soc"><a class="ic" href="https://github.com/velourdev/velour" rel="noopener" aria-label="Velour on GitHub" title="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a><a class="ic" href="https://x.com/useVelour" rel="noopener" aria-label="Velour on X" title="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a></span>
+  <a class="btn go" href="/chat">OPEN CHAT</a>
+</header>
+
+<div class="wrap">
+  <aside class="side" id="side" aria-label="Sections"><div class="grp"><span class="mono dim">Start</span><a href="#overview">Overview</a><a href="#quickstart">Quickstart</a></div><div class="grp"><span class="mono dim">Accounts</span><a href="#guests">Guests</a><a href="#wallets">Wallets and the waitlist</a><a href="#credit">Credit and pricing</a><a href="#keys">Access keys</a></div><div class="grp"><span class="mono dim">API</span><a href="#api">API basics</a><a href="#api-models">List models</a><a href="#api-account">Account</a><a href="#api-chat">Chat completions</a><a href="#errors">Errors</a></div><div class="grp"><span class="mono dim">MCP</span><a href="#mcp">MCP server</a><a href="#mcp-hosted">Connect the hosted server</a><a href="#mcp-local">Run it locally</a><a href="#mcp-tools">Tool reference</a></div><div class="grp"><span class="mono dim">More</span><a href="#help">Help</a></div></aside>
+  <main>
+    <div class="head">
+      <h1>Docs</h1>
+      <p>Everything you need to use Velour: the chat, the API and the MCP server.</p>
+    </div>
+    <div class="jump"><select id="jump" aria-label="Jump to section"><option value="overview">Overview</option><option value="quickstart">Quickstart</option><option value="guests">Guests</option><option value="wallets">Wallets and the waitlist</option><option value="credit">Credit and pricing</option><option value="keys">Access keys</option><option value="api">API basics</option><option value="api-models">List models</option><option value="api-account">Account</option><option value="api-chat">Chat completions</option><option value="errors">Errors</option><option value="mcp">MCP server</option><option value="mcp-hosted">Connect the hosted server</option><option value="mcp-local">Run it locally</option><option value="mcp-tools">Tool reference</option><option value="help">Help</option></select></div>
+    <section id="overview"><h2>Overview</h2>
+<p>Velour is a marketplace for uncensored AI models. One account reaches every model on it, in three ways:</p>
+<ul>
+<li><b>Chat</b> in the browser at <a href="/chat">velour.sh/chat</a>.</li>
+<li><b>The API</b> at <code>https://api.velour.sh</code>, for your own code.</li>
+<li><b>The MCP server</b> at <code>https://mcp.velour.sh/mcp</code>, for agents.</li>
+</ul>
+<p>Models marked <b>uncut</b> are served without a moderation layer in front of them. Models marked <b>moderated</b> are filtered by whoever hosts them, and Velour says so on each one.</p></section><section id="quickstart"><h2>Quickstart</h2>
+<ol>
+<li><b>Try it as a guest.</b> Open <a href="/chat">the chat</a>. No sign-up. You get 10 messages on the low-cost models.</li>
+<li><b>Connect a wallet.</b> Press CONNECT WALLET and sign the message. Signing is free and sends no transaction. The first 100 wallets get beta access and $1 of free inference.</li>
+<li><b>Make an access key.</b> With beta access, open <a href="/keys">Keys</a> and press NEW KEY. The key is shown once.</li>
+<li><b>Call a model.</b></li>
+</ol>
+<div class="code"><pre id="c1">curl https://api.velour.sh/v1/chat/completions \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "MODEL_ID", "messages": [{"role": "user", "content": "Hello"}]}'</pre><button type="button" data-copy="c1">COPY</button></div>
+<p>Replace <code>MODEL_ID</code> with an id from <a href="/models">the catalogue</a> or from <code>GET /v1/models</code>.</p></section><section id="guests"><h2>Guests</h2>
+<p>Anyone who opens the chat without beta access is a guest. A guest is remembered by a cookie in that browser.</p>
+<div class="tw"><table><thead><tr><th>Limit</th><th>Value</th></tr></thead><tbody><tr><td>Messages</td><td>10 per guest</td></tr><tr><td>Models</td><td>Text models priced at or under $0.15 in and $0.60 out per 1M tokens</td></tr><tr><td>Reply length</td><td>Up to 1,024 tokens</td></tr><tr><td>Thread length</td><td>Up to 24,000 characters</td></tr></tbody></table></div>
+<p>Models a guest cannot use show as WALLET ONLY in the model menu. A stopped reply still counts as a message. Guests cannot make access keys, so the API and the MCP chat tool need a wallet.</p></section><section id="wallets"><h2>Wallets and the waitlist</h2>
+<p>Sign-in is by wallet on Robinhood Chain (chain id <code>4663</code>). Any browser wallet works, for example Rainbow or MetaMask. You sign a plain message to prove the wallet is yours. Nothing is sent on chain and nothing is charged.</p>
+<p>Wallets are numbered in the order they join. The first 100 get beta access: the full catalogue, access keys, and $1 of free inference each. Wallets after that hold a place on the waitlist and chat with the guest allowance until more spots open.</p>
+<p>Smart contract wallets are not supported for sign-in yet.</p></section><section id="credit"><h2>Credit and pricing</h2>
+<p>Each model lists a price per 1M tokens, one for what you send and one for what it writes. A reply costs what the model charged for it, and that amount comes off your credit when the reply finishes.</p>
+<ul>
+<li>Models whose id ends in <code>:free</code> cost nothing and keep working when your credit is at zero.</li>
+<li>The chat, the API and the MCP server all spend the same credit.</li>
+<li>Every API reply reports its own cost in <code>usage.cost</code>, in US dollars.</li>
+</ul>
+<p>Top-ups are not open yet.</p></section><section id="keys"><h2>Access keys</h2>
+<p>A key lets your code or agent act as your wallet. Make and revoke keys on the <a href="/keys">Keys</a> page.</p>
+<ul>
+<li>A key looks like <code>vl_</code> followed by 48 characters.</li>
+<li>It is shown once. Velour stores only a hash of it.</li>
+<li>You can keep 5 keys at a time.</li>
+<li>Revoking a key stops it at once.</li>
+</ul>
+<p>Send it as a bearer token:</p>
+<div class="code"><pre id="c3">Authorization: Bearer YOUR_KEY</pre><button type="button" data-copy="c3">COPY</button></div></section><section id="api"><h2>API basics</h2>
+<p>Base address:</p>
+<div class="code"><pre id="c4">https://api.velour.sh</pre><button type="button" data-copy="c4">COPY</button></div>
+<p>Requests and replies are JSON. Every endpoint except <code>GET /v1/models</code> needs an access key. The API can be called from a browser on any site.</p>
+<div class="tw"><table><thead><tr><th>Endpoint</th><th>What it does</th><th>Key</th></tr></thead><tbody><tr><td><code>GET /v1/models</code></td><td>The catalogue</td><td>No</td></tr><tr><td><code>GET /v1/account</code></td><td>Credit left and spent</td><td>Yes</td></tr><tr><td><code>POST /v1/chat/completions</code></td><td>Send messages to a model</td><td>Yes</td></tr></tbody></table></div></section><section id="api-models"><h2>List models</h2>
+<p><code>GET /v1/models</code> returns every model in <code>data</code>.</p>
+<div class="code"><pre id="c5">curl https://api.velour.sh/v1/models</pre><button type="button" data-copy="c5">COPY</button></div>
+<div class="code"><pre id="c6">{
+  "data": [
+    {
+      "id": "maker/model-name",
+      "name": "Model Name",
+      "maker": "maker",
+      "description": "What the model is good at.",
+      "created": 1790000000,
+      "context": 131072,
+      "moderated": false,
+      "open": true,
+      "hf": "maker/model-name",
+      "inputs": ["text"],
+      "outputs": ["text"],
+      "priceIn": 0.1,
+      "priceOut": 0.3,
+      "free": false,
+      "guest": true
+    }
+  ]
+}</pre><button type="button" data-copy="c6">COPY</button></div>
+<div class="tw"><table><thead><tr><th>Field</th><th>Meaning</th></tr></thead><tbody><tr><td><code>id</code></td><td>What you pass as <code>model</code></td></tr><tr><td><code>context</code></td><td>Context size in tokens</td></tr><tr><td><code>moderated</code></td><td><code>false</code> means uncut</td></tr><tr><td><code>open</code></td><td>Open weights</td></tr><tr><td><code>hf</code></td><td>Hugging Face id when there is one, otherwise <code>null</code></td></tr><tr><td><code>inputs</code>, <code>outputs</code></td><td>What it takes in and puts out: text, image, audio, video</td></tr><tr><td><code>priceIn</code>, <code>priceOut</code></td><td>US dollars per 1M tokens</td></tr><tr><td><code>guest</code></td><td>Open to guests in the chat</td></tr></tbody></table></div></section><section id="api-account"><h2>Account</h2>
+<p><code>GET /v1/account</code> returns the wallet behind the key.</p>
+<div class="code"><pre id="c2">curl https://api.velour.sh/v1/account \
+  -H "Authorization: Bearer YOUR_KEY"</pre><button type="button" data-copy="c2">COPY</button></div>
+<div class="code"><pre id="c7">{
+  "address": "0x...",
+  "position": 12,
+  "whitelisted": true,
+  "credit": 0.98,
+  "spent": 0.02
+}</pre><button type="button" data-copy="c7">COPY</button></div>
+<p><code>credit</code> and <code>spent</code> are in US dollars.</p></section><section id="api-chat"><h2>Chat completions</h2>
+<p><code>POST /v1/chat/completions</code> sends a conversation to a model and returns its reply in one piece.</p>
+<div class="tw"><table><thead><tr><th>Field</th><th>Type</th><th>Notes</th></tr></thead><tbody><tr><td><code>model</code></td><td>string</td><td>Required. A model id.</td></tr><tr><td><code>messages</code></td><td>array</td><td>Required. Up to 80 messages and 400,000 characters. Each has <code>role</code> (<code>system</code>, <code>user</code> or <code>assistant</code>) and text <code>content</code>.</td></tr><tr><td><code>max_tokens</code></td><td>integer</td><td>Optional. 1 to 4096. Default 1024.</td></tr><tr><td><code>temperature</code></td><td>number</td><td>Optional. 0 to 2.</td></tr></tbody></table></div>
+<div class="code"><pre id="c8">{
+  "id": "chat_5f2c...",
+  "object": "chat.completion",
+  "created": 1797221000,
+  "model": "maker/model-name",
+  "choices": [
+    {
+      "index": 0,
+      "message": { "role": "assistant", "content": "Hello." },
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": { "prompt_tokens": 9, "completion_tokens": 3, "total_tokens": 12, "cost": 0.000002 }
+}</pre><button type="button" data-copy="c8">COPY</button></div>
+<p>Streaming is not available on this endpoint yet. Sending <code>"stream": true</code> returns an error. Image models return pictures in <code>message.images</code>.</p>
+<p>A reasoning model can use up a small <code>max_tokens</code> before it writes anything. If <code>content</code> is empty and <code>finish_reason</code> is <code>length</code>, raise the limit.</p>
+<h3 class="dim">JavaScript</h3>
+<div class="code"><pre id="c9">const res = await fetch('https://api.velour.sh/v1/chat/completions', {
+  method: 'POST',
+  headers: {
+    Authorization: `Bearer ${process.env.VELOUR_API_KEY}`,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    model: 'MODEL_ID',
+    messages: [{ role: 'user', content: 'Hello' }],
+  }),
+});
+const data = await res.json();
+console.log(data.choices[0].message.content);</pre><button type="button" data-copy="c9">COPY</button></div>
+<h3 class="dim">Python</h3>
+<div class="code"><pre id="c10">import os, requests
+
+res = requests.post(
+    "https://api.velour.sh/v1/chat/completions",
+    headers={"Authorization": f"Bearer {os.environ['VELOUR_API_KEY']}"},
+    json={"model": "MODEL_ID", "messages": [{"role": "user", "content": "Hello"}]},
+)
+print(res.json()["choices"][0]["message"]["content"])</pre><button type="button" data-copy="c10">COPY</button></div></section><section id="errors"><h2>Errors</h2>
+<p>A failed call returns a matching HTTP status and this shape:</p>
+<div class="code"><pre id="c11">{ "error": { "message": "Missing or invalid access key.", "code": "invalid_key" } }</pre><button type="button" data-copy="c11">COPY</button></div>
+<div class="tw"><table><thead><tr><th>Status</th><th>Code</th><th>Meaning</th></tr></thead><tbody><tr><td>400</td><td><code>bad_request</code></td><td>The body is not valid JSON, or <code>messages</code> is malformed</td></tr><tr><td>400</td><td><code>bad_model</code></td><td>The model id is missing or malformed</td></tr><tr><td>400</td><td><code>no_stream</code></td><td>Streaming was requested</td></tr><tr><td>401</td><td><code>invalid_key</code></td><td>No key, a wrong key, or a revoked key</td></tr><tr><td>402</td><td><code>no_credit</code></td><td>Credit is used up. Free models still work.</td></tr><tr><td>403</td><td><code>waitlist</code></td><td>The wallet does not have beta access yet</td></tr><tr><td>404</td><td><code>not_found</code></td><td>No such endpoint</td></tr><tr><td>413</td><td><code>too_long</code></td><td>The conversation is over the size limit</td></tr><tr><td>varies</td><td><code>model_error</code></td><td>The model refused or failed. The message says why.</td></tr><tr><td>502, 503</td><td><code>unavailable</code></td><td>Inference or the model list is down. Try again.</td></tr><tr><td>500</td><td><code>server_error</code></td><td>Something broke on our side</td></tr></tbody></table></div></section><section id="mcp"><h2>MCP server</h2>
+<p>The MCP server gives an agent four tools, so it can find a model and talk to it without you writing any code.</p>
+<div class="tw"><table><thead><tr><th>Tool</th><th>What it does</th><th>Key</th></tr></thead><tbody><tr><td><code>list_models</code></td><td>Search the catalogue by name, output type, price or moderation</td><td>No</td></tr><tr><td><code>get_model</code></td><td>Full details for one model</td><td>No</td></tr><tr><td><code>chat</code></td><td>Send a prompt to a model and get its reply</td><td>Yes</td></tr><tr><td><code>account</code></td><td>Credit left and spent</td><td>Yes</td></tr></tbody></table></div>
+<p>It keeps no state and stores nothing. Each call is passed to the API with your key, so usage comes off your own credit.</p></section><section id="mcp-hosted"><h2>Connect the hosted server</h2>
+<p>Server address, over Streamable HTTP:</p>
+<div class="code"><pre id="c12">https://mcp.velour.sh/mcp</pre><button type="button" data-copy="c12">COPY</button></div>
+<h3 class="dim">Claude Code</h3>
+<div class="code"><pre id="c13">claude mcp add --transport http velour https://mcp.velour.sh/mcp --header "Authorization: Bearer YOUR_KEY"</pre><button type="button" data-copy="c13">COPY</button></div>
+<h3 class="dim">Other clients</h3>
+<div class="code"><pre id="c14">{
+  "mcpServers": {
+    "velour": {
+      "type": "http",
+      "url": "https://mcp.velour.sh/mcp",
+      "headers": { "Authorization": "Bearer YOUR_KEY" }
+    }
+  }
+}</pre><button type="button" data-copy="c14">COPY</button></div>
+<p>Without a key the two catalogue tools still work.</p></section><section id="mcp-local"><h2>Run it locally</h2>
+<p>For clients that only start local servers, the same server is on npm as <a href="https://www.npmjs.com/package/@veloursh/mcp" rel="noopener">@veloursh/mcp</a>. It runs over stdio, needs Node 18 or newer and has no dependencies.</p>
+<div class="code"><pre id="c15">{
+  "mcpServers": {
+    "velour": {
+      "command": "npx",
+      "args": ["-y", "@veloursh/mcp"],
+      "env": { "VELOUR_API_KEY": "YOUR_KEY" }
+    }
+  }
+}</pre><button type="button" data-copy="c15">COPY</button></div>
+<h3 class="dim">Claude Code</h3>
+<div class="code"><pre id="c16">claude mcp add velour --env VELOUR_API_KEY=YOUR_KEY -- npx -y @veloursh/mcp</pre><button type="button" data-copy="c16">COPY</button></div>
+<div class="tw"><table><thead><tr><th>Setting</th><th>What it is</th></tr></thead><tbody><tr><td><code>VELOUR_API_KEY</code></td><td>Your access key. Needed for <code>chat</code> and <code>account</code>.</td></tr><tr><td><code>VELOUR_API</code></td><td>API address. Defaults to <code>https://api.velour.sh</code>.</td></tr></tbody></table></div></section><section id="mcp-tools"><h2>Tool reference</h2>
+<h3 class="dim">list_models</h3>
+<div class="tw"><table><thead><tr><th>Argument</th><th>Type</th><th>Notes</th></tr></thead><tbody><tr><td><code>query</code></td><td>string</td><td>Words to match against the name, id or maker</td></tr><tr><td><code>output</code></td><td>string</td><td><code>text</code>, <code>image</code>, <code>audio</code> or <code>video</code></td></tr><tr><td><code>uncut_only</code></td><td>boolean</td><td>Default true</td></tr><tr><td><code>free_only</code></td><td>boolean</td><td>Default false</td></tr><tr><td><code>sort</code></td><td>string</td><td><code>newest</code>, <code>cheapest</code> or <code>context</code>. Default newest.</td></tr><tr><td><code>limit</code></td><td>integer</td><td>1 to 50. Default 20.</td></tr></tbody></table></div>
+<h3 class="dim">get_model</h3>
+<div class="tw"><table><thead><tr><th>Argument</th><th>Type</th><th>Notes</th></tr></thead><tbody><tr><td><code>model</code></td><td>string</td><td>Required. The model id.</td></tr></tbody></table></div>
+<h3 class="dim">chat</h3>
+<div class="tw"><table><thead><tr><th>Argument</th><th>Type</th><th>Notes</th></tr></thead><tbody><tr><td><code>model</code></td><td>string</td><td>Required. The model id.</td></tr><tr><td><code>prompt</code></td><td>string</td><td>Required. The message to send.</td></tr><tr><td><code>system</code></td><td>string</td><td>Optional system prompt</td></tr><tr><td><code>history</code></td><td>array</td><td>Optional earlier turns, oldest first. Each has <code>role</code> and <code>content</code>.</td></tr><tr><td><code>max_tokens</code></td><td>integer</td><td>1 to 4096. Default 1024.</td></tr><tr><td><code>temperature</code></td><td>number</td><td>0 to 2</td></tr></tbody></table></div>
+<h3 class="dim">account</h3>
+<p>Takes no arguments.</p></section><section id="help"><h2>Help</h2>
+<p>Write to <a href="mailto:arez@velour.sh">arez@velour.sh</a> or find us on X at <a href="https://x.com/useVelour" rel="noopener">@useVelour</a>. The code is on <a href="https://github.com/velourdev" rel="noopener">GitHub</a>.</p></section>
+  </main>
+</div>
+
+<script>
+(() => {
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-copy]');
+    if (!b) return;
+    const text = document.getElementById(b.dataset.copy).textContent;
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => {
+      b.textContent = 'COPIED'; setTimeout(() => { b.textContent = 'COPY'; }, 1400);
+    }).catch(() => { b.textContent = 'SELECT AND COPY'; });
+  });
+  const links = [...document.querySelectorAll('#side a')];
+  const jump = document.getElementById('jump');
+  const secs = links.map(a => document.getElementById(a.hash.slice(1)));
+  let ticking = false;
+  function mark() {
+    ticking = false;
+    let at = 0;
+    secs.forEach((s, i) => { if (s.getBoundingClientRect().top < 140) at = i; });
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) at = secs.length - 1;
+    links.forEach((a, i) => a.classList.toggle('on', i === at));
+    jump.value = secs[at].id;
+  }
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(mark); } }, { passive: true });
+  jump.onchange = () => { location.hash = jump.value; };
+  mark();
+})();
+</script>
+</body>
+</html>
