@@ -61,7 +61,7 @@ CHAIN</span></div></div>
   function paint(me) {
     $('statTaken').textContent = list.taken + ' / ' + list.cap;
     $('statCredit').textContent = usd(list.credit);
-    $('waitTab').textContent = `WAITLIST · ${list.taken} OF ${list.cap} TAKEN`;
+    $('waitTab').textContent = `WAITLIST · ${list.taken} OF ${list.cap} TAKEN` + (list.users > list.taken ? ` · ${list.users.toLocaleString('en-US')} USERS` : '');
     $('waitBar').style.width = (list.cap ? Math.min(100, list.taken / list.cap * 100) : 0) + '%';
     if (me && me.address) {
       if (me.whitelisted) {

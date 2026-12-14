@@ -9,6 +9,13 @@ const CHAIN_ID = 4663;           // Robinhood Chain
 const NONCE_TTL = 10 * 60;       // seconds
 const SESSION_TTL = 30 * 24 * 3600;
 const COOKIE = 'velour_session';
+const GUEST_COOKIE = 'velour_guest';
+const GUEST_TTL = 365 * 24 * 3600;
+const GUEST_MAX_IN = 0.15;       // USD per 1M tokens: the most a guest model may cost
+const GUEST_MAX_OUT = 0.6;
+const GUEST_OUTPUT_TOKENS = 1024;
+const GUEST_MAX_CHARS = 24_000;
+const GUEST_NEW_PER_IP = 10;     // new guests per network address per day
 
 export default {
   async fetch(request, env, ctx) {
@@ -32,7 +39,8 @@ export default {
         if (path === '/api/auth/nonce') return await authNonce(request, url, env);
         if (path === '/api/auth/verify') return await authVerify(request, url, env);
         if (path === '/api/auth/logout') return json({ ok: true }, 200, { 'set-cookie': cookie(url, env, '', 0) });
-        if (path === '/api/chat') return await chat(request, env, ctx);
+        if (path === '/api/guest') return await guestStart(request, url, env);
+        if (path === '/api/chat') return await chat(request, url, env, ctx);
         if (path === '/api/keys') return await createKey(request, env);
         if (path === '/api/keys/revoke') return await revokeKey(request, env);
       }
@@ -93,8 +101,8 @@ function equal(a, b) {
 }
 const now = () => Math.floor(Date.now() / 1000);
 
-function cookie(url, env, value, maxAge) {
-  const parts = [`${COOKIE}=${value}`, 'Path=/', 'HttpOnly', 'SameSite=Lax', `Max-Age=${maxAge}`];
+function cookie(url, env, value, maxAge, name = COOKIE) {
+  const parts = [`${name}=${value}`, 'Path=/', 'HttpOnly', 'SameSite=Lax', `Max-Age=${maxAge}`];
   if (url.protocol === 'https:') parts.push('Secure');
   const root = env.ROOT_HOST;
   if (root && (url.hostname === root || url.hostname.endsWith('.' + root))) parts.push(`Domain=${root}`);
@@ -187,14 +195,89 @@ async function profile(env, address) {
 
 async function me(request, env) {
   const address = await session(request, env);
-  return json(address ? await profile(env, address) : { address: null });
+  const who = address ? await profile(env, address) : { address: null };
+  // Anyone without beta access chats on the guest allowance.
+  if (!who.whitelisted) who.guest = await guestProfile(env, await guestId(request, env));
+  return json(who);
 }
 
 async function waitlist(env) {
   const cap = Number(env.WAITLIST_CAP) || 0;
-  const row = await env.DB.prepare('SELECT COUNT(*) AS n FROM wallets').first();
+  const row = await env.DB.prepare('SELECT (SELECT COUNT(*) FROM wallets) AS n, (SELECT COUNT(*) FROM guests) AS g').first();
   const total = row ? row.n : 0;
-  return json({ cap, taken: Math.min(total, cap), total, credit: Number(env.FREE_CREDIT_USD) || 0 });
+  const guests = row ? row.g : 0;
+  return json({ cap, taken: Math.min(total, cap), total, guests, users: total + guests, credit: Number(env.FREE_CREDIT_USD) || 0 });
+}
+
+/* ---------- guests ---------- */
+
+const guestLimit = env => Math.max(0, Number(env.GUEST_MESSAGES) || 0);
+const guestIpLimit = env => Math.max(0, Number(env.GUEST_IP_DAILY) || 0);
+const today = () => new Date().toISOString().slice(0, 10);
+const ipHash = async (request, env) => (await hmac(env, 'ip:' + (request.headers.get('cf-connecting-ip') || 'local'))).slice(0, 32);
+
+// The guest cookie is "id.signature"; returns the id when the signature is ours.
+async function guestId(request, env) {
+  const raw = (request.headers.get('cookie') || '').split(/;\s*/).find(c => c.startsWith(GUEST_COOKIE + '='));
+  if (!raw) return null;
+  const [id, sig] = raw.slice(GUEST_COOKIE.length + 1).split('.');
+  if (!id || !sig || !/^[0-9a-f]{24}$/.test(id)) return null;
+  return equal(sig, (await hmac(env, `guest:${id}`)).slice(0, 32)) ? id : null;
+}
+
+async function guestProfile(env, id) {
+  if (!id) return null;
+  const row = await env.DB.prepare('SELECT messages FROM guests WHERE id = ?1').bind(id).first();
+  if (!row) return null;
+  const limit = guestLimit(env);
+  return { limit, used: Math.min(row.messages, limit), left: Math.max(0, limit - row.messages) };
+}
+
+// POST /api/guest: gives a first-time visitor a guest identity. Safe to call again.
+async function guestStart(request, url, env) {
+  const have = await guestProfile(env, await guestId(request, env));
+  if (have) return json({ guest: have });
+  const ip = await ipHash(request, env);
+  const recent = await env.DB.prepare('SELECT COUNT(*) AS n FROM guests WHERE ip_hash = ?1 AND created_at > ?2').bind(ip, now() - 86400).first();
+  if (recent && recent.n >= GUEST_NEW_PER_IP) return json({ guest: null });
+  const id = randomHex(12);
+  await env.DB.prepare('INSERT INTO guests (id, ip_hash, created_at) VALUES (?1, ?2, ?3)').bind(id, ip, now()).run();
+  const value = `${id}.${(await hmac(env, `guest:${id}`)).slice(0, 32)}`;
+  return json({ guest: await guestProfile(env, id) }, 200, { 'set-cookie': cookie(url, env, value, GUEST_TTL, GUEST_COOKIE) });
+}
+
+// Takes one message from the guest's allowance. Returns null when it went through, or a refusal.
+async function guestSpend(request, env, id) {
+  const limit = guestLimit(env), ipLimit = guestIpLimit(env);
+  const ip = await ipHash(request, env);
+  const day = today();
+  const byIp = await env.DB.prepare(
+    `INSERT INTO guest_ips (ip_hash, day, messages) VALUES (?1, ?2, 1)
+     ON CONFLICT(ip_hash, day) DO UPDATE SET messages = messages + 1 WHERE messages < ?3`
+  ).bind(ip, day, ipLimit).run();
+  if (!ipLimit || !byIp.meta.changes) return { ip, day, refused: 'ip' };
+  const own = await env.DB.prepare('UPDATE guests SET messages = messages + 1, last_at = ?1 WHERE id = ?2 AND messages < ?3').bind(now(), id, limit).run();
+  if (!own.meta.changes) {
+    await env.DB.prepare('UPDATE guest_ips SET messages = MAX(0, messages - 1) WHERE ip_hash = ?1 AND day = ?2').bind(ip, day).run();
+    return { ip, day, refused: 'limit' };
+  }
+  return { ip, day, refused: null };
+}
+
+// Gives the message back when the model never answered.
+function guestRefund(env, id, spend) {
+  return env.DB.batch([
+    env.DB.prepare('UPDATE guests SET messages = MAX(0, messages - 1) WHERE id = ?1').bind(id),
+    env.DB.prepare('UPDATE guest_ips SET messages = MAX(0, messages - 1) WHERE ip_hash = ?1 AND day = ?2').bind(spend.ip, spend.day),
+  ]).catch(err => console.error(err));
+}
+
+// Guests get the low-cost text models only.
+async function guestModelIds(url, env, ctx) {
+  const res = await listModels(new URL('/api/models?lite=1', url), env, ctx);
+  if (!res.ok) return null;
+  const { models } = await res.json();
+  return new Set(models.filter(m => m.guest).map(m => m.id));
 }
 
 /* ---------- GET /api/models ---------- */
@@ -203,7 +286,7 @@ async function listModels(url, env, ctx) {
   if (!env.UPSTREAM_URL) return json({ error: 'The model list is not configured yet.' }, 503);
   const cache = caches.default;
   const lite = url.searchParams.get('lite') === '1';
-  const key = new Request(url.origin + '/api/models' + (lite ? '?lite=1' : ''));
+  const key = new Request(url.origin + '/api/models?v=2' + (lite ? '&lite=1' : ''));
   const hit = await cache.match(key);
   if (hit) return hit;
 
@@ -250,23 +333,24 @@ function slim(m, host) {
     priceIn,
     priceOut,
     free: priceIn === 0 && priceOut === 0,
+    guest: priceIn != null && priceOut != null && priceIn <= GUEST_MAX_IN && priceOut <= GUEST_MAX_OUT &&
+      Array.isArray(arch.output_modalities) && arch.output_modalities.length === 1 && arch.output_modalities[0] === 'text',
   };
 }
 
 /* ---------- POST /api/chat ---------- */
 
-async function chat(request, env, ctx) {
+async function chat(request, url, env, ctx) {
   if (!env.UPSTREAM_URL || !env.UPSTREAM_API_KEY) {
     return json({ error: 'Inference is not configured yet.' }, 503);
   }
 
-  // Beta access: a signed-in, whitelisted wallet with credit left.
+  // A whitelisted wallet spends its credit. Everyone else is a guest with a few messages on low-cost models.
   const address = await session(request, env);
-  if (!address) return json({ error: 'Connect your wallet to start a thread.', code: 'auth' }, 401);
-  const who = await profile(env, address);
-  if (!who.address) return json({ error: 'Connect your wallet to start a thread.', code: 'auth' }, 401);
-  if (!who.whitelisted) {
-    return json({ error: `You are No. ${who.position} on the waitlist. The beta is open to the first ${env.WAITLIST_CAP} wallets for now.`, code: 'waitlist' }, 403);
+  const who = address ? await profile(env, address) : { address: null };
+  const guest = who.whitelisted ? null : await guestId(request, env);
+  if (!who.whitelisted && !(guest && await guestProfile(env, guest))) {
+    return json({ error: 'Connect your wallet to start a thread.', code: 'auth' }, 401);
   }
 
   let body;
@@ -276,7 +360,7 @@ async function chat(request, env, ctx) {
   if (typeof model !== 'string' || model.length > 200 || !/^[\w.\-:/~]+$/.test(model)) {
     return json({ error: 'Pick a model first.' }, 400);
   }
-  if (who.credit <= 0 && !model.endsWith(':free')) {
+  if (!guest && who.credit <= 0 && !model.endsWith(':free')) {
     return json({ error: 'Your free credit is used up. Free models still work.', code: 'credit' }, 402);
   }
   const input = body.messages;
@@ -292,7 +376,25 @@ async function chat(request, env, ctx) {
     chars += m.content.length;
     messages.push({ role: m.role, content: m.content });
   }
-  if (chars > MAX_CHARS) return json({ error: 'This thread is too long. Start a new one.' }, 413);
+  if (chars > (guest ? GUEST_MAX_CHARS : MAX_CHARS)) return json({ error: 'This thread is too long. Start a new one.' }, 413);
+
+  let spend = null;
+  if (guest) {
+    const allowed = await guestModelIds(url, env, ctx);
+    if (!allowed) return json({ error: 'The model list is unavailable right now.' }, 502);
+    if (!allowed.has(model)) {
+      return json({ error: 'Guests can use the low-cost models. Connect a wallet to open the full catalogue.', code: 'guest_model' }, 403);
+    }
+    spend = await guestSpend(request, env, guest);
+    if (spend.refused) {
+      const waiting = who.address
+        ? `You have used your guest messages. You are No. ${who.position} on the waitlist; more spots open soon.`
+        : spend.refused === 'ip'
+          ? 'Guest chat is at its limit for today. Connect a wallet to keep going.'
+          : `You have used your ${guestLimit(env)} guest messages. Connect a wallet to keep going.`;
+      return json({ error: waiting, code: 'guest_limit' }, 403);
+    }
+  }
 
   const upstream = await fetch(env.UPSTREAM_URL + '/chat/completions', {
     method: 'POST',
@@ -300,10 +402,11 @@ async function chat(request, env, ctx) {
       authorization: `Bearer ${env.UPSTREAM_API_KEY}`,
       'content-type': 'application/json',
     },
-    body: JSON.stringify({ model, messages, stream: true, max_tokens: MAX_OUTPUT_TOKENS, usage: { include: true } }),
+    body: JSON.stringify({ model, messages, stream: true, max_tokens: guest ? GUEST_OUTPUT_TOKENS : MAX_OUTPUT_TOKENS, usage: { include: true } }),
   });
 
   if (!upstream.ok || !upstream.body) {
+    if (guest) await guestRefund(env, guest, spend);
     let message = 'The model did not respond.';
     try {
       const err = await upstream.json();
@@ -321,6 +424,7 @@ async function chat(request, env, ctx) {
   ctx.waitUntil(settled.then(cost => {
     const micro = Math.max(0, Math.round((Number(cost) || 0) * 1e6));
     if (!micro) return;
+    if (guest) return env.DB.prepare('UPDATE guests SET spent_micro = spent_micro + ?1 WHERE id = ?2').bind(micro, guest).run();
     return env.DB.prepare(
       'UPDATE wallets SET credit_micro = MAX(0, credit_micro - ?1), spent_micro = spent_micro + ?1 WHERE address = ?2'
     ).bind(micro, address).run();

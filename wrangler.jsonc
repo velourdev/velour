@@ -29,6 +29,8 @@
     "APP_HOST": "beta.velour.sh",
     "API_HOST": "api.velour.sh",
     "WAITLIST_CAP": "100",
-    "FREE_CREDIT_USD": "1"
+    "FREE_CREDIT_USD": "1",
+    "GUEST_MESSAGES": "10",
+    "GUEST_IP_DAILY": "40"
   }
 }

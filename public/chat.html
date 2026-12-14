@@ -96,6 +96,8 @@ aside footer{padding:12px 16px;border-top:1px solid var(--line);font-size:11px;l
 .box textarea{flex:1;min-width:0;max-height:200px;resize:none;font-size:16px;line-height:1.4;padding:5px 0}
 .box textarea::placeholder{color:var(--dim)}
 .note{max-width:760px;margin:8px auto 0;font-size:10.5px;text-align:center}
+.note button{font:inherit;color:var(--mark);text-decoration:underline;text-underline-offset:2px}
+.opt.locked .n{opacity:.45}
 
 .menu,.more{display:none}
 .more{align-items:center;justify-content:space-between;gap:16px;padding:14px 16px;border-top:1px solid var(--line)}
@@ -160,7 +162,7 @@ aside footer{padding:12px 16px;border-top:1px solid var(--line);font-size:11px;l
         <textarea id="input" rows="1" placeholder="Say anything." aria-label="Message"></textarea>
         <button class="btn go" id="send" type="submit">SEND</button>
       </form>
-      <p class="note mono dim">Models can be wrong. Check anything that matters.</p>
+      <p class="note mono dim" id="note">Models can be wrong. Check anything that matters.</p>
     </div>
   </section>
 </div>
@@ -186,6 +188,10 @@ let current = null;          // thread object (may be unsaved while empty)
 let model = '';
 let busy = null;             // AbortController while streaming
 let showAll = false;
+let who = null;              // wallet / guest state from wallet.js, null until known
+// Without beta access you chat as a guest: a few messages, low-cost models only.
+const isGuest = () => !(who && who.whitelisted);
+const allowed = m => !isGuest() || !!m.guest;
 
 /* ---------- storage ---------- */
 function load() {
@@ -263,14 +269,15 @@ function setModel(id, keep) {
 const panel = $('panel'), find = $('find'), opts = $('opts');
 function renderOpts() {
   const q = find.value.trim().toLowerCase();
-  const rows = models.filter(m => (showAll || !m.moderated) && (!q || m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q)));
-  opts.innerHTML = rows.slice(0, 120).map(m => `<button class="opt${m.id === model ? ' on' : ''}" role="option" data-id="${esc(m.id)}">
+  let rows = models.filter(m => (showAll || !m.moderated) && (!q || m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q)));
+  if (isGuest()) rows = rows.filter(allowed).concat(rows.filter(m => !allowed(m)));
+  opts.innerHTML = rows.slice(0, 120).map(m => `<button class="opt${m.id === model ? ' on' : ''}${allowed(m) ? '' : ' locked'}" role="option" data-id="${esc(m.id)}">
     <i class="sq" style="${m.moderated ? 'background:none;border:1px solid var(--dim)' : ''}"></i>
-    <span class="n">${esc(m.name)}</span><span class="m mono dim">${esc(m.maker)}</span></button>`).join('')
+    <span class="n">${esc(m.name)}</span><span class="m mono dim">${allowed(m) ? esc(m.maker) : 'WALLET ONLY'}</span></button>`).join('')
     || (listState === 'loading' ? '<div class="opt mono dim" style="font-size:11px">Loading models...</div>'
       : listState === 'failed' ? '<button class="opt" data-retry><span class="n">The model list would not load.</span><span class="m mono dim">Tap to retry</span></button>'
       : '<div class="opt mono dim" style="font-size:11px">No match</div>');
-  $('optCount').textContent = `${rows.length} models`;
+  $('optCount').textContent = isGuest() ? `${rows.filter(allowed).length} open to guests` : `${rows.length} models`;
   $('scope').textContent = showAll ? 'Uncut only' : 'Show moderated too';
 }
 function togglePanel(open) {
@@ -281,7 +288,42 @@ function togglePanel(open) {
 $('pick').onclick = () => togglePanel(panel.hidden);
 find.oninput = renderOpts;
 $('scope').onclick = () => { showAll = !showAll; renderOpts(); };
-opts.onclick = e => { const b = e.target.closest('[data-id]'); if (b) { setModel(b.dataset.id); togglePanel(false); input.focus(); } };
+opts.onclick = e => {
+  const b = e.target.closest('[data-id]');
+  if (!b) return;
+  const m = byId.get(b.dataset.id);
+  if (m && !allowed(m)) { togglePanel(false); window.Velour.open(JOIN); return; }
+  setModel(b.dataset.id); togglePanel(false); input.focus();
+};
+
+/* ---------- guests ---------- */
+const JOIN = 'Connect a wallet to join. Wallets with beta access get the full catalogue and free credit.';
+const firstOpen = () => { const m = models.find(x => allowed(x) && !x.moderated && !x.free) || models.find(allowed); return m ? m.id : ''; };
+// Keeps the chosen model inside what this visitor can use.
+function fitModel() {
+  if (!models.length || !who) return;
+  const m = byId.get(model);
+  if (m && !allowed(m)) { const id = firstOpen(); if (id) setModel(id, true); }
+  if (!panel.hidden) renderOpts();
+}
+function paintNote() {
+  const note = $('note');
+  const g = who && isGuest() && who.guest;
+  if (!g) { note.textContent = 'Models can be wrong. Check anything that matters.'; return; }
+  note.innerHTML = `Guest · ${g.left} of ${g.limit} messages left on low-cost models. <button id="join">${who.address ? 'You are on the waitlist' : 'Connect a wallet for more'}</button>`;
+  $('join').onclick = () => window.Velour.open(who.address ? '' : JOIN);
+}
+let asking = null;
+function ensureGuest() {
+  if (who && (who.whitelisted || who.guest)) return Promise.resolve();
+  asking ||= fetch('/api/guest', { method: 'POST' }).then(() => window.Velour.refresh()).catch(() => {}).finally(() => { asking = null; });
+  return asking;
+}
+window.Velour.onChange(me => {
+  who = me;
+  paintNote(); fitModel();
+  ensureGuest();
+});
 document.addEventListener('pointerdown', e => { if (!panel.hidden && !panel.contains(e.target) && !$('pick').contains(e.target)) togglePanel(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { togglePanel(false); document.body.classList.remove('open'); } });
 
@@ -369,6 +411,8 @@ $('form').addEventListener('submit', async e => {
   sendBtn.textContent = 'STOP';
   let problem = '', unsent = false;
   try {
+    if (!who) await window.Velour.refresh();
+    await ensureGuest();
     const res = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -377,7 +421,8 @@ $('form').addEventListener('submit', async e => {
     });
     if (!res.ok || !res.body) {
       let msg = 'The model did not respond.';
-      try { const j = await res.json(); if (j.error) msg = j.error; if (j.code === 'auth') { unsent = true; window.Velour.open(); } } catch {}
+      try { const j = await res.json(); if (j.error) msg = j.error; if (j.code === 'auth') { unsent = true; window.Velour.open(); }
+        if (j.code === 'guest_limit' || j.code === 'guest_model') { unsent = true; window.Velour.open(who && who.address ? '' : msg); } } catch {}
       throw new Error(msg);
     }
     const reader = res.body.getReader();
@@ -440,10 +485,11 @@ function startModels() {
   listState = 'ready';
   if (booted) { if (byId.has(model)) setModel(model, true); if (!panel.hidden) renderOpts(); return; }
   booted = true;
-  const pickFirst = () => { const m = models.find(x => !x.moderated && x.outputs.length === 1) || models[0]; return m ? m.id : ''; };
+  const pickFirst = () => { const m = models.find(x => !x.moderated && x.guest && !x.free) || models.find(x => !x.moderated && x.outputs.length === 1) || models[0]; return m ? m.id : ''; };
   const id = byId.has(wanted) ? wanted : byId.has(recall()) ? recall() : pickFirst();
   if (byId.has(wanted) && byId.get(wanted).moderated) showAll = true;
   setModel(id, !byId.has(wanted));
+  fitModel();
   let pending = null;
   try { pending = JSON.parse(sessionStorage.getItem('velour.pending.v1')); sessionStorage.removeItem('velour.pending.v1'); } catch {}
   if (pending && typeof pending.text === 'string' && pending.text.trim()) {

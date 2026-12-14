@@ -37,7 +37,7 @@ async function post(path, body) {
   if (!res.ok) throw new Error(data.error || 'Something went wrong.');
   return data;
 }
-function set(next) { me = next && next.address ? next : { address: null }; ready = true; buttons(); listeners.forEach(fn => { try { fn(me); } catch {} }); }
+function set(next) { me = next && (next.address || next.guest) ? next : { address: null }; ready = true; buttons(); listeners.forEach(fn => { try { fn(me); } catch {} }); }
 async function refresh() {
   try { set(await fetch('/api/me').then(r => r.json())); } catch { set(null); }
   return me;
@@ -128,7 +128,8 @@ function paint() {
       <dl class="vw-body">
         <div class="vw-row"><dt>Address</dt><dd>${esc(short(me.address))}</dd></div>
         <div class="vw-row"><dt>Waitlist</dt><dd>No. ${me.position}${me.whitelisted ? ' · beta access' : ' · waiting'}</dd></div>
-        <div class="vw-row"><dt>Free credit left</dt><dd>${usd(me.credit)}</dd></div>
+        ${me.whitelisted ? `<div class="vw-row"><dt>Free credit left</dt><dd>${usd(me.credit)}</dd></div>`
+          : me.guest ? `<div class="vw-row"><dt>Guest messages left</dt><dd>${me.guest.left} of ${me.guest.limit}</dd></div>` : ''}
       </dl>
       <div class="vw-foot"><button class="vw-btn" data-logout>DISCONNECT</button><button class="vw-btn go" data-close>DONE</button></div>`;
   } else {
@@ -144,7 +145,7 @@ function paint() {
   box.innerHTML = html;
 }
 
-function open() { note = ''; bad = false; modal.hidden = false; discover(); paint(); }
+function open(text) { note = typeof text === 'string' ? text : ''; bad = false; modal.hidden = false; discover(); paint(); }
 function close() { modal.hidden = true; }
 
 modal.addEventListener('click', async e => {
