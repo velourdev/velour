@@ -66,3 +66,5 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:url(/assets
 .ic:hover{opacity:1}
 .ic svg{width:17px;height:17px}
 @media (max-width:640px){.soc{gap:12px}.bar .btn{height:32px;padding:0 10px;font-size:12px}}
+
+@media (max-width:860px){.bar .newthread{display:none}}

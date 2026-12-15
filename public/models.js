@@ -2,7 +2,7 @@
 // load(onList) calls onList(models, state) with state 'cached' or 'fresh'; rejects only if there is nothing to show.
 (() => {
 'use strict';
-const KEY = 'velour.models.v3';
+const KEY = 'velour.models.v4';
 const get = async () => {
   const r = await fetch('/api/models?lite=1');
   if (!r.ok) throw new Error('models ' + r.status);

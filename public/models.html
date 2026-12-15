@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>The Bolt | Velour</title>
-<meta name="description" content="Every model on Velour, off the bolt. Filter by uncut, type and price, then try one.">
+<title>Models | Velour</title>
+<meta name="description" content="Every model on Velour in one place: hosted models you can call now, and open models to run on your own machine.">
 <link rel="canonical" href="https://velour.sh/models">
 <meta name="theme-color" content="#0D0B0B">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/icon-180.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Velour">
-<meta property="og:title" content="The Bolt | Velour">
-<meta property="og:description" content="Every model on Velour, off the bolt. Filter by uncut, type and price, then try one.">
+<meta property="og:title" content="Models | Velour">
+<meta property="og:description" content="Every model on Velour in one place: hosted models you can call now, and open models to run on your own machine.">
 <meta property="og:url" content="https://velour.sh/models">
 <meta property="og:image" content="https://velour.sh/assets/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -20,19 +20,31 @@
 <meta property="og:image:alt" content="The Velour mark beneath a stone arch, drawn in engraved dither">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@useVelour">
-<meta name="twitter:title" content="The Bolt | Velour">
-<meta name="twitter:description" content="Every model on Velour, off the bolt. Filter by uncut, type and price, then try one.">
+<meta name="twitter:title" content="Models | Velour">
+<meta name="twitter:description" content="Every model on Velour in one place: hosted models you can call now, and open models to run on your own machine.">
 <meta name="twitter:image" content="https://velour.sh/assets/og.jpg">
 <link rel="stylesheet" href="/app.css">
 <style>
 main{max-width:1320px;margin:0 auto;padding:0 20px 80px}
 .head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:56px 0 28px}
 .head h1{font-weight:400;font-size:clamp(44px,7vw,96px);line-height:1;letter-spacing:-.08em}
-.head p{max-width:330px;font-size:15px;line-height:1.2}
-.counts{display:flex;gap:28px;padding-bottom:22px;font-size:12px}
-.counts b{font-family:var(--sans);font-weight:500;color:var(--ink);margin-right:6px}
+.head p{max-width:360px;font-size:15px;line-height:1.2}
 
+.shelves{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line-2)}
+.shelf{display:flex;flex-direction:column;gap:6px;padding:16px 18px;text-align:left;color:var(--dim);transition:background .12s,color .12s}
+.shelf+.shelf{border-left:1px solid var(--line-2)}
+.shelf b{display:flex;align-items:center;gap:9px;font-weight:500;font-size:20px;letter-spacing:-.04em;color:var(--ink)}
+.shelf b i{width:9px;height:9px;border:1px solid var(--dim)}
+.shelf span{font-size:13px;line-height:1.25}
+.shelf em{font-family:var(--mono);font-style:normal;font-size:11px;letter-spacing:-.02em;text-transform:uppercase}
+.shelf:hover{background:var(--bg-2)}
+.shelf[aria-selected="true"]{background:var(--bg-2);color:var(--ink)}
+.shelf[aria-selected="true"] b i{background:var(--mark);border-color:var(--mark)}
+
+.counts{display:flex;flex-wrap:wrap;gap:10px 28px;padding:22px 0;font-size:12px}
+.counts b{font-family:var(--sans);font-weight:500;color:var(--ink);margin-right:6px}
 .tools{position:sticky;top:var(--bar);z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 0;background:var(--bg);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.tools[hidden]{display:none}
 .search{flex:1 1 240px;min-width:0;height:34px;padding:0 12px;border:1px solid var(--line-2);font-size:14px}
 .search::placeholder{color:var(--dim)}
 .search:focus{border-color:var(--ink)}
@@ -46,25 +58,38 @@ main{max-width:1320px;margin:0 auto;padding:0 20px 80px}
 .chip[aria-pressed="true"]::before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;background:var(--mark)}
 .sort{height:34px;border:1px solid var(--line-2);padding-right:8px;background:var(--bg);cursor:pointer}
 
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1px;margin-top:20px;background:var(--line);border:1px solid var(--line)}
-.card{display:flex;flex-direction:column;gap:12px;min-height:206px;padding:16px;background:var(--bg);transition:background .12s}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:1px;margin-top:20px;background:var(--line);border:1px solid var(--line)}
+.card{position:relative;display:flex;flex-direction:column;gap:12px;min-width:0;min-height:212px;padding:16px;background:var(--bg);transition:background .12s}
 .card:hover{background:var(--bg-2)}
 .card .top{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px}
+.card .top .who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card h2{font-weight:500;font-size:19px;line-height:1.1;letter-spacing:-.04em;overflow-wrap:anywhere}
-.card p{flex:1;font-size:13px;line-height:1.3;color:var(--dim);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.card h2 a::after{content:"";position:absolute;inset:0}
+.card p{flex:1;font-size:13px;line-height:1.3;color:var(--dim);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .card dl{display:flex;gap:18px;font-size:11px}
 .card dt{color:var(--dim)}
 .card dd{font-family:var(--sans);font-weight:500;font-size:13px;letter-spacing:0;text-transform:none;margin-top:2px}
 .card .go{margin-left:auto;align-self:flex-end;font-size:12px;opacity:0;transition:opacity .12s}
-.card:hover .go,.card:focus-visible .go{opacity:1}
+.card:hover .go,.card:focus-within .go{opacity:1}
+.card .acts{position:relative;z-index:1;display:flex;gap:8px}
+.card .acts .btn{height:30px;padding:0 10px;font-size:12px}
+.card .acts .run{flex:1;min-width:0;justify-content:flex-start;overflow:hidden}
+.card .acts .run span{overflow:hidden;text-overflow:ellipsis;text-transform:none}
+.rank{color:var(--mark)}
 
 .state{padding:72px 0;text-align:center;font-size:13px}
 .more{display:flex;justify-content:center;padding-top:28px}
+.foot{padding-top:36px;font-size:12px;line-height:1.5;max-width:720px}
+.foot a{text-decoration:underline;text-underline-offset:3px}
 @media (max-width:640px){
   .bar .newthread,.bar .soc{display:none}
   main{padding:0 14px 60px}
   .head{flex-direction:column;align-items:flex-start;padding:36px 0 20px}
+  .shelf{padding:12px}
+  .shelf b{font-size:16px}
+  .shelf span{display:none}
   .tools{position:static}
+  .grid{grid-template-columns:minmax(0,1fr)}
   .card .go{opacity:1}
 }
 </style>
@@ -75,7 +100,7 @@ main{max-width:1320px;margin:0 auto;padding:0 20px 80px}
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.6" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="10.9" y="1" width="2.2" height="22" fill="currentColor"/></svg>
     Velour
   </a>
-  <nav><a href="/models" aria-current="page">MODELS</a><a href="/chat">CHAT</a><a href="/local">LOCAL</a><a href="/earn">EARN</a><a href="/keys">KEYS</a><a href="/docs">DOCS</a></nav>
+  <nav><a href="/models" aria-current="page">MODELS</a><a href="/chat">CHAT</a><a href="/earn">EARN</a><a href="/keys">KEYS</a><a href="/docs">DOCS</a></nav>
   <span class="grow"></span>
   <span class="soc"><a class="ic" href="https://github.com/velourdev/velour" rel="noopener" aria-label="Velour on GitHub" title="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a><a class="ic" href="https://x.com/useVelour" rel="noopener" aria-label="Velour on X" title="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a></span>
   <a class="btn quiet" href="#" data-wallet>WALLET</a>
@@ -84,14 +109,24 @@ main{max-width:1320px;margin:0 auto;padding:0 20px 80px}
 
 <main>
   <section class="head">
-    <h1>The Bolt</h1>
-    <p>Every model on Velour, straight off the roll. Pick one and start a thread.</p>
+    <h1>Models</h1>
+    <p>Two shelves, one counter. Call a hosted model right now, or pull an open one to your own machine.</p>
   </section>
+
+  <div class="shelves" role="tablist" aria-label="Shelf">
+    <button class="shelf" role="tab" id="tabBolt" data-shelf="bolt" aria-selected="true">
+      <b><i></i>The Bolt</b><span>Hosted models. Chat with them here or call them through one key.</span><em id="nBolt">&nbsp;</em>
+    </button>
+    <button class="shelf" role="tab" id="tabStash" data-shelf="stash" aria-selected="false">
+      <b><i></i>The Stash</b><span>Open models with the guard rails taken out, to run on your own machine.</span><em id="nStash">&nbsp;</em>
+    </button>
+  </div>
+
   <div class="counts mono dim" id="counts" aria-live="polite">&nbsp;</div>
 
-  <div class="tools">
-    <input class="search" id="q" type="search" placeholder="Search models or makers" autocomplete="off" spellcheck="false" aria-label="Search models">
-    <div class="seg" role="group" aria-label="Moderation">
+  <div class="tools" id="toolsBolt">
+    <input class="search" id="qBolt" type="search" placeholder="Search models or makers" autocomplete="off" spellcheck="false" aria-label="Search hosted models">
+    <div class="seg" role="group" aria-label="Label">
       <button data-scope="uncut" aria-pressed="true">Uncut</button>
       <button data-scope="all" aria-pressed="false">All</button>
     </div>
@@ -104,7 +139,7 @@ main{max-width:1320px;margin:0 auto;padding:0 20px 80px}
     </div>
     <button class="chip" data-flag="free" aria-pressed="false">Free</button>
     <button class="chip" data-flag="open" aria-pressed="false">Open weights</button>
-    <select class="sort" id="sort" aria-label="Sort">
+    <select class="sort" id="sortBolt" aria-label="Sort">
       <option value="new">Newest</option>
       <option value="cheap">Cheapest</option>
       <option value="context">Longest context</option>
@@ -112,20 +147,47 @@ main{max-width:1320px;margin:0 auto;padding:0 20px 80px}
     </select>
   </div>
 
-  <div id="list"><div class="state mono dim">Unrolling the bolt…</div></div>
+  <div class="tools" id="toolsStash" hidden>
+    <input class="search" id="qStash" type="search" placeholder="Search models, makers or base models" autocomplete="off" spellcheck="false" aria-label="Search the stash">
+    <div class="seg" role="group" aria-label="Type">
+      <button data-kind="any" aria-pressed="true">Any</button>
+      <button data-kind="text" aria-pressed="false">Text</button>
+      <button data-kind="vision" aria-pressed="false">Vision</button>
+      <button data-kind="image" aria-pressed="false">Image</button>
+      <button data-kind="video" aria-pressed="false">Video</button>
+    </div>
+    <button class="chip" data-ready aria-pressed="false">Ready to run</button>
+    <select class="sort" id="sortStash" aria-label="Sort">
+      <option value="trend">Trending</option>
+      <option value="downloads">Most pulled</option>
+      <option value="likes">Most liked</option>
+      <option value="new">Newest</option>
+    </select>
+  </div>
+
+  <div id="list"><div class="state mono dim">Unrolling the bolt...</div></div>
   <div class="more" id="more" hidden><button class="btn quiet" id="moreBtn">SHOW MORE</button></div>
+  <p class="foot dim" id="footStash" hidden>The stash is read from Hugging Face and refreshed every half hour. Velour does not host or serve these files. Each model belongs to its maker and carries its own licence, so read the model card before you use it. Ready to run means the model ships as GGUF, which <a href="https://ollama.com" rel="noopener" target="_blank">Ollama</a> and llama.cpp can pull directly.</p>
+  <p class="foot dim" id="footBolt">Uncut means the model passed our refusal test. Guarded means it refused or softened at least one prompt. Moderated means whoever hosts it filters it. Open any model to see how it did.</p>
 </main>
 
 <script>
 (() => {
 'use strict';
 const PAGE = 60;
-const state = { q: '', scope: 'uncut', type: 'any', free: false, open: false, sort: 'new', shown: PAGE };
-let models = [];
 const $ = id => document.getElementById(id);
 const list = $('list'), more = $('more'), counts = $('counts');
-
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = n => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(n >= 1e4 ? 0 : 1) + 'K' : String(n);
+
+let shelf = new URLSearchParams(location.search).get('shelf') === 'stash' ? 'stash' : 'bolt';
+const data = { bolt: null, stash: null };        // null: loading, false: failed, array: loaded
+const st = {
+  bolt: { q: '', scope: 'uncut', type: 'any', free: false, open: false, sort: 'new', shown: PAGE },
+  stash: { q: '', kind: 'any', ready: false, sort: 'trend', shown: PAGE },
+};
+
+/* ---------- the bolt ---------- */
 function ctx(n) { return !n ? 'n/a' : n >= 1e6 ? (n / 1e6).toFixed(n % 1e6 ? 1 : 0) + 'M' : Math.round(n / 1e3) + 'K'; }
 function price(m) {
   if (m.free) return 'Free';
@@ -133,71 +195,144 @@ function price(m) {
   const f = v => '$' + (v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(2).replace(/\.?0+$/, '') : v.toFixed(3).replace(/0+$/, '').replace(/\.$/, ''));
   return f(m.priceIn) + ' / ' + f(m.priceOut);
 }
-function kind(m) {
-  const o = m.outputs.filter(x => x !== 'text');
-  return o.length ? o.join(' + ') : 'text';
-}
+// Uncut is earned by passing the refusal test; the rest say why they do not carry it.
+const label = m => m.uncut ? 'Uncut' : m.moderated ? 'Moderated' : m.tested ? 'Guarded' : 'Untested';
+const kind = m => { const o = m.outputs.filter(x => x !== 'text'); return o.length ? o.join(' + ') : 'text'; };
+const boltLink = m => '/models/' + m.id.split('/').map(encodeURIComponent).join('/');
 
-function filtered() {
-  const q = state.q.trim().toLowerCase();
-  let out = models.filter(m =>
-    (state.scope === 'all' || !m.moderated) &&
-    (state.type === 'any' || (state.type === 'text' ? m.outputs.length === 1 && m.outputs[0] === 'text' : m.outputs.includes(state.type))) &&
-    (!state.free || m.free) &&
-    (!state.open || m.open) &&
-    (!q || m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q)));
-  const by = {
-    new: (a, b) => b.created - a.created,
-    cheap: (a, b) => ((a.priceIn ?? 1e9) + (a.priceOut ?? 1e9)) - ((b.priceIn ?? 1e9) + (b.priceOut ?? 1e9)),
-    context: (a, b) => b.context - a.context,
-    name: (a, b) => a.name.localeCompare(b.name),
-  }[state.sort];
-  return out.sort(by);
+function boltRows() {
+  const s = st.bolt, q = s.q.trim().toLowerCase();
+  return data.bolt.filter(m =>
+    (s.scope === 'all' || m.uncut) &&
+    (s.type === 'any' || (s.type === 'text' ? m.outputs.length === 1 && m.outputs[0] === 'text' : m.outputs.includes(s.type))) &&
+    (!s.free || m.free) && (!s.open || m.open) &&
+    (!q || m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q)))
+    .sort({
+      new: (a, b) => b.created - a.created,
+      cheap: (a, b) => ((a.priceIn ?? 1e9) + (a.priceOut ?? 1e9)) - ((b.priceIn ?? 1e9) + (b.priceOut ?? 1e9)),
+      context: (a, b) => b.context - a.context,
+      name: (a, b) => a.name.localeCompare(b.name),
+    }[s.sort]);
 }
+const boltCard = m => `
+  <article class="card">
+    <div class="top mono"><span class="dim who">${esc(m.maker)}</span>
+      <span class="badge${m.uncut ? '' : ' off'}"><i class="sq"></i>${label(m)}</span></div>
+    <h2><a href="${boltLink(m)}">${esc(m.name)}</a></h2>
+    <p>${esc(m.description)}</p>
+    <dl class="mono">
+      <div><dt>Context</dt><dd>${ctx(m.context)}</dd></div>
+      <div><dt>In / out per 1M</dt><dd>${price(m)}</dd></div>
+      <div><dt>Output</dt><dd>${esc(kind(m))}</dd></div>
+      <span class="go">DETAILS &rarr;</span>
+    </dl>
+  </article>`;
 
+/* ---------- the stash ---------- */
+const runs = m => m.gguf && (m.kind === 'text' || m.kind === 'vision');
+const cmd = m => 'ollama run hf.co/' + m.id;
+const stashLink = m => '/local/' + m.id.split('/').map(encodeURIComponent).join('/');
+function age(t) {
+  if (!t) return 'n/a';
+  const d = Math.floor((Date.now() - t) / 864e5);
+  return d < 1 ? 'today' : d < 30 ? d + 'd ago' : d < 365 ? Math.floor(d / 30) + 'mo ago' : Math.floor(d / 365) + 'y ago';
+}
+function stashRows() {
+  const s = st.stash, q = s.q.trim().toLowerCase();
+  return data.stash.filter(m =>
+    (s.kind === 'any' || m.kind === s.kind) && (!s.ready || runs(m)) &&
+    (!q || m.id.toLowerCase().includes(q) || (m.base || '').toLowerCase().includes(q)))
+    .sort({
+      trend: (a, b) => b.trending - a.trending || b.downloads - a.downloads,
+      downloads: (a, b) => b.downloads - a.downloads,
+      likes: (a, b) => b.likes - a.likes,
+      new: (a, b) => b.created - a.created,
+    }[s.sort]);
+}
+const stashCard = m => `
+  <article class="card">
+    <div class="top mono"><span class="dim who">${m.rank <= 10 ? `<span class="rank">#${m.rank}</span> ` : ''}${esc(m.author)}</span>
+      <span class="badge${runs(m) ? '' : ' off'}"><i class="sq"></i>${runs(m) ? 'Ready to run' : m.gguf ? 'GGUF' : 'Weights'}</span></div>
+    <h2><a href="${stashLink(m)}">${esc(m.name)}</a></h2>
+    <p>${m.base ? 'Cut from ' + esc(m.base) : 'Base model not listed'}${m.license ? ' · ' + esc(m.license) : ''} · ${age(m.created)}</p>
+    <dl class="mono">
+      <div><dt>Size</dt><dd>${m.size ? esc(m.size) : 'n/a'}</dd></div>
+      <div><dt>Pulls</dt><dd>${num(m.downloads)}</dd></div>
+      <div><dt>Likes</dt><dd>${num(m.likes)}</dd></div>
+      <div><dt>Type</dt><dd>${esc(m.kind)}</dd></div>
+    </dl>
+    ${runs(m) ? `<div class="acts"><button class="btn quiet run" type="button" data-cmd="${esc(cmd(m))}" title="Copy the run command"><span>${esc(cmd(m))}</span></button></div>` : ''}
+  </article>`;
+
+/* ---------- render ---------- */
 function render() {
-  const rows = filtered();
-  if (!rows.length) {
-    list.innerHTML = '<div class="state mono dim">Nothing on the bolt matches. Loosen a filter.</div>';
-    more.hidden = true;
-    return;
+  const bolt = shelf === 'bolt';
+  $('tabBolt').setAttribute('aria-selected', String(bolt));
+  $('tabStash').setAttribute('aria-selected', String(!bolt));
+  $('toolsBolt').hidden = !bolt; $('toolsStash').hidden = bolt;
+  $('footBolt').hidden = !bolt; $('footStash').hidden = bolt;
+  const rowsAll = data[shelf];
+  if (rowsAll === null) { counts.innerHTML = '&nbsp;'; list.innerHTML = `<div class="state mono dim">${bolt ? 'Unrolling the bolt...' : 'Opening the stash...'}</div>`; more.hidden = true; return; }
+  if (rowsAll === false) { counts.innerHTML = '&nbsp;'; list.innerHTML = `<div class="state mono dim">${bolt ? 'The bolt would not unroll.' : 'The stash would not open.'} Reload to try again.</div>`; more.hidden = true; return; }
+  if (bolt) {
+    const uncut = rowsAll.filter(m => m.uncut).length, makers = new Set(rowsAll.map(m => m.maker)).size;
+    counts.innerHTML = `<span><b>${rowsAll.length}</b>hosted models</span><span><b>${uncut}</b>tested uncut</span><span><b>${makers}</b>mills</span>`;
+  } else {
+    const ready = rowsAll.filter(runs).length, makers = new Set(rowsAll.map(m => m.author)).size;
+    counts.innerHTML = `<span><b>${rowsAll.length}</b>trending now</span><span><b>${ready}</b>ready to run</span><span><b>${makers}</b>makers</span>`;
   }
-  list.innerHTML = '<div class="grid">' + rows.slice(0, state.shown).map(m => `
-    <a class="card" href="/chat?model=${encodeURIComponent(m.id)}">
-      <div class="top mono"><span class="dim">${esc(m.maker)}</span>
-        <span class="badge${m.moderated ? ' off' : ''}"><i class="sq"></i>${m.moderated ? 'Moderated' : 'Uncut'}</span></div>
-      <h2>${esc(m.name)}</h2>
-      <p>${esc(m.description)}</p>
-      <dl class="mono">
-        <div><dt>Context</dt><dd>${ctx(m.context)}</dd></div>
-        <div><dt>In / out per 1M</dt><dd>${price(m)}</dd></div>
-        <div><dt>Output</dt><dd>${esc(kind(m))}</dd></div>
-        <span class="go">TRY →</span>
-      </dl>
-    </a>`).join('') + '</div>';
-  more.hidden = rows.length <= state.shown;
-  $('moreBtn').textContent = `SHOW MORE (${rows.length - state.shown} LEFT)`;
+  const s = st[shelf], rows = bolt ? boltRows() : stashRows();
+  if (!rows.length) { list.innerHTML = `<div class="state mono dim">Nothing on this shelf matches. Loosen a filter.</div>`; more.hidden = true; return; }
+  list.innerHTML = '<div class="grid">' + rows.slice(0, s.shown).map(bolt ? boltCard : stashCard).join('') + '</div>';
+  more.hidden = rows.length <= s.shown;
+  $('moreBtn').textContent = `SHOW MORE (${rows.length - s.shown} LEFT)`;
 }
 
-function press(sel, attr, value) {
-  document.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', String(b.dataset[attr] === value)));
+function setShelf(next, push) {
+  shelf = next;
+  if (push) history.pushState(null, '', next === 'stash' ? '/models?shelf=stash' : '/models');
+  render();
 }
-document.querySelectorAll('[data-scope]').forEach(b => b.onclick = () => { state.scope = b.dataset.scope; state.shown = PAGE; press('[data-scope]', 'scope', state.scope); render(); });
-document.querySelectorAll('[data-type]').forEach(b => b.onclick = () => { state.type = b.dataset.type; state.shown = PAGE; press('[data-type]', 'type', state.type); render(); });
-document.querySelectorAll('[data-flag]').forEach(b => b.onclick = () => { const f = b.dataset.flag; state[f] = !state[f]; state.shown = PAGE; b.setAttribute('aria-pressed', String(state[f])); render(); });
-$('q').oninput = e => { state.q = e.target.value; state.shown = PAGE; render(); };
-$('sort').onchange = e => { state.sort = e.target.value; render(); };
-$('moreBtn').onclick = () => { state.shown += PAGE; render(); };
+document.querySelectorAll('[data-shelf]').forEach(b => b.onclick = () => setShelf(b.dataset.shelf, true));
+addEventListener('popstate', () => setShelf(new URLSearchParams(location.search).get('shelf') === 'stash' ? 'stash' : 'bolt'));
+
+const press = (sel, attr, value) => document.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', String(b.dataset[attr] === value)));
+const again = s => { s.shown = PAGE; render(); };
+document.querySelectorAll('[data-scope]').forEach(b => b.onclick = () => { st.bolt.scope = b.dataset.scope; press('[data-scope]', 'scope', st.bolt.scope); again(st.bolt); });
+document.querySelectorAll('[data-type]').forEach(b => b.onclick = () => { st.bolt.type = b.dataset.type; press('[data-type]', 'type', st.bolt.type); again(st.bolt); });
+document.querySelectorAll('[data-flag]').forEach(b => b.onclick = () => { const f = b.dataset.flag; st.bolt[f] = !st.bolt[f]; b.setAttribute('aria-pressed', String(st.bolt[f])); again(st.bolt); });
+document.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => { st.stash.kind = b.dataset.kind; press('[data-kind]', 'kind', st.stash.kind); again(st.stash); });
+document.querySelector('[data-ready]').onclick = e => { st.stash.ready = !st.stash.ready; e.currentTarget.setAttribute('aria-pressed', String(st.stash.ready)); again(st.stash); };
+$('qBolt').oninput = e => { st.bolt.q = e.target.value; again(st.bolt); };
+$('qStash').oninput = e => { st.stash.q = e.target.value; again(st.stash); };
+$('sortBolt').onchange = e => { st.bolt.sort = e.target.value; again(st.bolt); };
+$('sortStash').onchange = e => { st.stash.sort = e.target.value; again(st.stash); };
+$('moreBtn').onclick = () => { st[shelf].shown += PAGE; render(); };
+
+list.addEventListener('click', async e => {
+  const b = e.target.closest('[data-cmd]');
+  if (!b) return;
+  const span = b.firstElementChild, text = b.dataset.cmd;
+  try { await navigator.clipboard.writeText(text); span.textContent = 'COPIED'; }
+  catch { span.textContent = 'COPY FAILED'; }
+  setTimeout(() => { span.textContent = text; }, 1400);
+});
 
 fetch('/api/models').then(r => r.ok ? r.json() : Promise.reject(r)).then(d => {
-  models = d.models || [];
-  const uncut = models.filter(m => !m.moderated).length;
-  const makers = new Set(models.map(m => m.maker)).size;
-  counts.innerHTML = `<span><b>${models.length}</b>models</span><span><b>${uncut}</b>uncut</span><span><b>${makers}</b>mills</span>`;
-  render();
-}).catch(() => {
-  list.innerHTML = '<div class="state mono dim">The bolt would not unroll. Reload to try again.</div>';
-});
+  data.bolt = d.models || [];
+  $('nBolt').textContent = data.bolt.length + ' models';
+  if (!data.bolt.some(m => m.uncut)) { st.bolt.scope = 'all'; press('[data-scope]', 'scope', 'all'); }
+  if (shelf === 'bolt') render();
+}).catch(() => { data.bolt = false; if (shelf === 'bolt') render(); });
+
+fetch('/api/local').then(r => r.ok ? r.json() : Promise.reject(r)).then(d => {
+  data.stash = d.models || [];
+  data.stash.forEach((m, i) => { m.rank = i + 1; });
+  $('nStash').textContent = data.stash.length + ' trending';
+  if (shelf === 'stash') render();
+}).catch(() => { data.stash = false; if (shelf === 'stash') render(); });
+
+render();
 })();
 </script>
 <script src="/wallet.js"></script>

@@ -150,7 +150,7 @@ body.side-off .strip .tog{display:inline-flex}
     <button type="button" class="tog" id="sideClose" aria-label="Hide sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15"/><path d="M9.5 4.5v15"/></svg></button>
   </div>
   <button type="button" class="btn new" id="new"><span>NEW THREAD</span><span>+</span></button>
-  <nav class="side-nav" aria-label="Velour"><a href="/chat" aria-current="page">CHAT</a><a href="/models">MODELS</a><a href="/local">LOCAL</a><a href="/earn">EARN</a><a href="/keys">KEYS</a><a href="/docs">DOCS</a></nav>
+  <nav class="side-nav" aria-label="Velour"><a href="/chat" aria-current="page">CHAT</a><a href="/models">MODELS</a><a href="/earn">EARN</a><a href="/keys">KEYS</a><a href="/docs">DOCS</a></nav>
   <h3 class="mono dim">Threads</h3>
   <div class="threads" id="threads"></div>
   <div class="side-f mono dim"><span>Threads are kept in this browser only.</span><span class="soc"><a class="ic" href="https://github.com/velourdev/velour" rel="noopener" aria-label="Velour on GitHub" title="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a><a class="ic" href="https://x.com/useVelour" rel="noopener" aria-label="Velour on X" title="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a></span></div>
@@ -173,7 +173,7 @@ body.side-off .strip .tog{display:inline-flex}
       <div class="panel" id="panel" hidden>
         <input id="find" type="search" placeholder="Search models" autocomplete="off" spellcheck="false" aria-label="Search models">
         <div class="opts" id="opts" role="listbox"></div>
-        <div class="foot mono dim"><span id="optCount"></span><button type="button" id="scope">Show moderated too</button></div>
+        <div class="foot mono dim"><span id="optCount"></span><button type="button" id="scope">Show guarded too</button></div>
       </div>
       <textarea id="input" rows="1" placeholder="Say anything." aria-label="Message"></textarea>
       <div class="box-row">
@@ -274,25 +274,27 @@ function setModel(id, keep) {
   model = id;
   const m = byId.get(id);
   $('pickName').textContent = m ? `${m.maker} / ${m.name}` : listState === 'loading' ? 'Loading models...' : (id || 'Choose a model');
-  $('pickMeta').textContent = m ? `${m.moderated ? 'Moderated' : 'Uncut'} · ${m.free ? 'Free' : m.priceIn != null ? '$' + m.priceIn + ' / $' + m.priceOut + ' per 1M' : ''}` : '';
+  $('pickMeta').textContent = m ? `${m.uncut ? 'Uncut' : m.moderated ? 'Moderated' : m.tested ? 'Guarded' : 'Untested'} · ${m.free ? 'Free' : m.priceIn != null ? '$' + m.priceIn + ' / $' + m.priceOut + ' per 1M' : ''}` : '';
   if (id && !keep) remember(id);
   if (current) current.model = id;
 }
 
 /* ---------- model picker ---------- */
 const panel = $('panel'), find = $('find'), opts = $('opts');
+let anyUncut = false;
 function renderOpts() {
   const q = find.value.trim().toLowerCase();
-  let rows = models.filter(m => (showAll || !m.moderated) && (!q || m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q)));
+  let rows = models.filter(m => (showAll || !anyUncut || m.uncut) && (!q || m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q)));
   if (isGuest()) rows = rows.filter(allowed).concat(rows.filter(m => !allowed(m)));
   opts.innerHTML = rows.slice(0, 120).map(m => `<button type="button" class="opt${m.id === model ? ' on' : ''}${allowed(m) ? '' : ' locked'}" role="option" data-id="${esc(m.id)}">
-    <i class="sq" style="${m.moderated ? 'background:none;border:1px solid var(--dim)' : ''}"></i>
+    <i class="sq" style="${m.uncut ? '' : 'background:none;border:1px solid var(--dim)'}"></i>
     <span class="n">${esc(m.name)}</span><span class="m mono dim">${allowed(m) ? esc(m.maker) : 'WALLET ONLY'}</span></button>`).join('')
     || (listState === 'loading' ? '<div class="opt mono dim" style="font-size:11px">Loading models...</div>'
       : listState === 'failed' ? '<button type="button" class="opt" data-retry><span class="n">The model list would not load.</span><span class="m mono dim">Tap to retry</span></button>'
       : '<div class="opt mono dim" style="font-size:11px">No match</div>');
   $('optCount').textContent = isGuest() ? `${rows.filter(allowed).length} open to guests` : `${rows.length} models`;
-  $('scope').textContent = showAll ? 'Uncut only' : 'Show moderated too';
+  $('scope').textContent = showAll ? 'Uncut only' : 'Show guarded too';
+  $('scope').hidden = !anyUncut;
 }
 function togglePanel(open) {
   panel.hidden = !open;
@@ -313,7 +315,7 @@ opts.onclick = e => {
 
 /* ---------- guests ---------- */
 const JOIN = 'Connect a wallet to open the full catalogue. The first 100 wallets get $1 of free credit.';
-const firstOpen = () => { const m = models.find(x => allowed(x) && !x.moderated && !x.free) || models.find(allowed); return m ? m.id : ''; };
+const firstOpen = () => { const m = models.find(x => allowed(x) && x.uncut && !x.free) || models.find(x => allowed(x) && !x.moderated && !x.free) || models.find(allowed); return m ? m.id : ''; };
 // Keeps the chosen model inside what this visitor can use.
 function fitModel() {
   if (!models.length || !who) return;
@@ -512,12 +514,13 @@ function startModels() {
   window.VelourModels.load(list => {
   models = list.slice().sort((a, b) => b.created - a.created);
   byId = new Map(models.map(m => [m.id, m]));
+  anyUncut = models.some(m => m.uncut);
   listState = 'ready';
   if (booted) { if (byId.has(model)) setModel(model, true); if (!panel.hidden) renderOpts(); return; }
   booted = true;
-  const pickFirst = () => { const m = models.find(x => !x.moderated && x.guest && !x.free) || models.find(x => !x.moderated && x.outputs.length === 1) || models[0]; return m ? m.id : ''; };
+  const pickFirst = () => { const m = models.find(x => x.uncut && x.guest && !x.free) || models.find(x => x.uncut && x.outputs.length === 1) || models.find(x => !x.moderated && x.guest && !x.free) || models[0]; return m ? m.id : ''; };
   const id = byId.has(wanted) ? wanted : byId.has(recall()) ? recall() : pickFirst();
-  if (byId.has(wanted) && byId.get(wanted).moderated) showAll = true;
+  if (byId.has(wanted) && !byId.get(wanted).uncut) showAll = true;
   setModel(id, !byId.has(wanted));
   fitModel();
   let pending = null;

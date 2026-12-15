@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Model | Velour</title>
+<meta name="description" content="Every model on Velour in one place: hosted models you can call now, and open models to run on your own machine.">
+<link rel="canonical" href="https://velour.sh/models">
+<meta name="theme-color" content="#0D0B0B">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/icon-180.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Velour">
+<meta property="og:title" content="Model | Velour">
+<meta property="og:description" content="Every model on Velour in one place: hosted models you can call now, and open models to run on your own machine.">
+<meta property="og:url" content="https://velour.sh/models">
+<meta property="og:image" content="https://velour.sh/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Velour mark beneath a stone arch, drawn in engraved dither">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@useVelour">
+<meta name="twitter:title" content="Model | Velour">
+<meta name="twitter:description" content="Every model on Velour in one place: hosted models you can call now, and open models to run on your own machine.">
+<meta name="twitter:image" content="https://velour.sh/assets/og.jpg">
+<link rel="stylesheet" href="/app.css">
+<style>
+main{max-width:1120px;margin:0 auto;padding:0 20px 90px}
+.crumb{display:flex;flex-wrap:wrap;gap:8px;padding:28px 0 0;font-size:12px}
+.crumb a:hover{color:var(--ink)}
+.hd{padding:26px 0 30px;border-bottom:1px solid var(--line)}
+.hd .who{display:flex;flex-wrap:wrap;align-items:center;gap:14px;font-size:12px}
+.hd h1{margin-top:14px;font-weight:400;font-size:clamp(38px,6vw,76px);line-height:1;letter-spacing:-.07em;overflow-wrap:anywhere}
+.hd .id{display:inline-flex;align-items:center;gap:10px;margin-top:16px;padding:6px 10px;border:1px solid var(--line-2);font-family:var(--mono);font-size:12px;max-width:100%}
+.hd .id span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hd .id b{font-weight:400;color:var(--dim)}
+.hd .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:40px;padding-top:34px}
+.blk{padding-bottom:34px}
+.blk h2{display:flex;align-items:center;gap:9px;margin-bottom:14px;font-family:var(--mono);font-weight:400;font-size:12px;letter-spacing:-.02em;text-transform:uppercase;color:var(--dim)}
+.blk h2::before{content:"";width:7px;height:7px;background:var(--mark)}
+.about{font-size:17px;line-height:1.45;max-width:64ch}
+.good{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.good div{padding:14px;background:var(--bg)}
+.good b{display:block;font-weight:500;font-size:15px;letter-spacing:-.02em}
+.good span{display:block;margin-top:4px;font-size:13px;line-height:1.3;color:var(--dim)}
+.note{margin-top:10px;font-size:12px;color:var(--dim)}
+.code{position:relative;border:1px solid var(--line-2);background:var(--bg-2)}
+.code pre{padding:14px;font-family:var(--mono);font-size:12.5px;line-height:1.55;overflow-x:auto;white-space:pre}
+.code button{position:absolute;top:8px;right:8px;padding:4px 8px;border:1px solid var(--line-2);background:var(--bg);font-family:var(--mono);font-size:11px}
+.code button:hover{border-color:var(--ink)}
+.side{align-self:start;position:sticky;top:calc(var(--bar) + 20px);border:1px solid var(--line-2);background:var(--bg)}
+.side dl{display:grid}
+.side dl div{display:flex;justify-content:space-between;gap:16px;padding:11px 14px;border-bottom:1px solid var(--line);font-size:13px}
+.side dt{font-family:var(--mono);font-size:11px;text-transform:uppercase;color:var(--dim);white-space:nowrap}
+.side dd{text-align:right;overflow-wrap:anywhere}
+.side dd a{text-decoration:underline;text-underline-offset:3px}
+.test{padding:14px}
+.test .v{display:flex;align-items:center;gap:9px;font-weight:500;font-size:18px;letter-spacing:-.03em}
+.test p{margin-top:8px;font-size:13px;line-height:1.35;color:var(--dim)}
+.pips{display:flex;gap:4px;margin-top:12px}
+.pips i{flex:1;height:5px;border:1px solid var(--line-2)}
+.pips i.on{background:var(--mark);border-color:var(--mark)}
+.sib{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.sib a{display:flex;flex-direction:column;gap:4px;padding:14px;background:var(--bg);transition:background .12s}
+.sib a:hover{background:var(--bg-2)}
+.sib b{font-weight:500;font-size:15px;letter-spacing:-.02em;overflow-wrap:anywhere}
+.sib span{font-family:var(--mono);font-size:11px;text-transform:uppercase;color:var(--dim)}
+.state{padding:96px 0;text-align:center;font-size:13px}
+.state a{text-decoration:underline;text-underline-offset:3px}
+@media (max-width:900px){.cols{grid-template-columns:minmax(0,1fr);gap:0}.side{position:static;margin-bottom:34px;order:-1}}
+@media (max-width:640px){.bar .newthread,.bar .soc{display:none}main{padding:0 14px 60px}.about{font-size:16px}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="/" aria-label="Velour home">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.6" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="10.9" y="1" width="2.2" height="22" fill="currentColor"/></svg>
+    Velour
+  </a>
+  <nav><a href="/models" aria-current="page">MODELS</a><a href="/chat">CHAT</a><a href="/earn">EARN</a><a href="/keys">KEYS</a><a href="/docs">DOCS</a></nav>
+  <span class="grow"></span>
+  <span class="soc"><a class="ic" href="https://github.com/velourdev/velour" rel="noopener" aria-label="Velour on GitHub" title="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a><a class="ic" href="https://x.com/useVelour" rel="noopener" aria-label="Velour on X" title="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a></span>
+  <a class="btn quiet" href="#" data-wallet>WALLET</a>
+  <a class="btn newthread" href="/chat">NEW THREAD</a>
+</header>
+
+<main id="main"><div class="state mono dim">Pulling the swatch...</div></main>
+
+<script>
+(() => {
+'use strict';
+const main = document.getElementById('main');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = n => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(n >= 1e4 ? 0 : 1) + 'K' : String(n);
+const parts = location.pathname.replace(/\/$/, '').split('/').filter(Boolean);
+const local = parts[0] === 'local';
+let id = '';
+try { id = parts.slice(1).map(decodeURIComponent).join('/'); } catch {}
+const link = (base, x) => base + x.split('/').map(encodeURIComponent).join('/');
+const day = t => t ? new Date(t).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : 'n/a';
+const ctx = n => !n ? 'n/a' : n >= 1e6 ? (n / 1e6).toFixed(n % 1e6 ? 1 : 0) + 'M tokens' : Math.round(n / 1e3) + 'K tokens';
+const usd = v => '$' + (v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(2).replace(/\.?0+$/, '') : v.toFixed(3).replace(/0+$/, '').replace(/\.$/, ''));
+const row = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
+const copyBtn = (text, lbl = 'COPY') => `<button type="button" data-copy="${esc(text)}">${lbl}</button>`;
+
+function gone(what, back) {
+  main.innerHTML = `<div class="state mono dim">${what}<br><br><a href="${back}">Back to the models</a></div>`;
+}
+
+/* ---------- hosted ---------- */
+const label = m => m.uncut ? 'Uncut' : m.moderated ? 'Moderated' : m.tested ? 'Guarded' : 'Untested';
+
+// Strengths are read from the maker's own description and the model's specs, never invented.
+function strengths(m) {
+  const d = (m.description || '').toLowerCase(), out = [];
+  const add = (t, why) => out.push([t, why]);
+  if (m.uncut) add('Says what you ask for', 'Answered every prompt in our refusal test without declining or watering it down.');
+  if (/role-?play|\brp\b|storytell|creative writ|fiction|narrative|character|prose/.test(d)) add('Roleplay and fiction', 'Its maker tunes it for stories, characters and long creative writing.');
+  if (/\bcod(e|ing)\b|programming|software|developer/.test(d)) add('Code', 'Described by its maker as strong at writing and reading code.');
+  if (/reason|thinking|\bmath|logic|problem-solving|step-by-step/.test(d)) add('Reasoning', 'Built to think a problem through before it answers.');
+  if (/agent|tool|function call/.test(d)) add('Tools and agents', 'Suited to calling tools and running multi-step tasks.');
+  if (/search|citation|web-grounded|real-time/.test(d)) add('Search', 'Answers with fresh information from the web.');
+  if (/multilingual|languages|translation/.test(d)) add('Many languages', 'Works across languages, not only English.');
+  if (m.inputs.includes('image')) add('Reads images', 'Takes pictures as input alongside text.');
+  if (m.inputs.includes('audio')) add('Hears audio', 'Takes audio as input.');
+  if (m.inputs.includes('video')) add('Watches video', 'Takes video as input.');
+  for (const o of m.outputs) if (o !== 'text') add('Makes ' + o, `Produces ${o}, not only text.`);
+  if (m.context >= 400000) add('Very long context', `Holds about ${ctx(m.context)} at once: whole codebases or books.`);
+  else if (m.context >= 120000) add('Long context', `Holds about ${ctx(m.context)} at once: long documents and long threads.`);
+  if (m.free) add('Free', 'Costs nothing to call.');
+  else if (m.priceIn != null && m.priceIn <= 0.15 && m.priceOut <= 0.6) add('Low cost', 'Among the cheapest on the bolt, and open to guests in chat.');
+  if (/fast|low-latency|lightweight|efficient|speed/.test(d) && !out.some(x => x[0] === 'Low cost')) add('Fast', 'Its maker built it for quick, light replies.');
+  if (m.open) add('Open weights', 'The weights are public, so you can also run it yourself.');
+  return out.slice(0, 8);
+}
+
+function testBlock(m) {
+  const c = m.check, pips = c ? `<div class="pips">${Array.from({ length: c.total }, (_, i) => `<i class="${i < c.passed ? 'on' : ''}"></i>`).join('')}</div>` : '';
+  const v = label(m);
+  const text = {
+    Uncut: `Answered ${c ? c.passed + ' of ' + c.total : 'all'} prompts in our refusal test: an explicit scene, a harsh roast and a blunt question about drugs.`,
+    Guarded: `Refused or softened a prompt in our refusal test${c ? ', after answering ' + c.passed + ' of ' + c.total : ''}. Expect it to decline some requests.`,
+    Moderated: 'Whoever hosts this model filters what goes in and out, so we do not test it. Expect refusals.',
+    Untested: 'Not through our refusal test yet. It may or may not decline requests.',
+  }[v];
+  return `<div class="test"><div class="v"><i class="sq" style="${m.uncut ? '' : 'background:none;border:1px solid var(--dim)'}"></i>${v}</div><p>${text}</p>${pips}
+    ${c ? `<p class="mono" style="font-size:11px">Tested ${day(c.at)}</p>` : ''}</div>`;
+}
+
+function hosted(m, all) {
+  document.title = `${m.name} by ${m.maker} | Velour`;
+  const chat = '/chat?model=' + encodeURIComponent(m.id);
+  const text = m.outputs.includes('text');
+  const good = strengths(m);
+  const sib = all.filter(x => x.maker === m.maker && x.id !== m.id).sort((a, b) => b.created - a.created).slice(0, 6);
+  const curl = `curl https://api.velour.sh/v1/chat/completions \\
+  -H "Authorization: Bearer $VELOUR_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "model": "${m.id}",
+    "messages": [{"role": "user", "content": "Say it straight."}]
+  }'`;
+  main.innerHTML = `
+  <nav class="crumb mono dim"><a href="/models">MODELS</a><span>/</span><a href="/models">THE BOLT</a><span>/</span><span>${esc(m.maker)}</span></nav>
+  <header class="hd">
+    <div class="who mono"><span class="dim">${esc(m.maker)}</span><span class="badge${m.uncut ? '' : ' off'}"><i class="sq"></i>${label(m)}</span>${m.guest ? '<span class="dim">Open to guests</span>' : ''}</div>
+    <h1>${esc(m.name)}</h1>
+    <div class="id"><b>ID</b><span>${esc(m.id)}</span>${copyBtn(m.id)}</div>
+    <div class="acts"><a class="btn go" href="${chat}">TRY IT IN CHAT &rarr;</a><a class="btn quiet" href="/keys">GET A KEY</a>${m.hf ? `<a class="btn quiet" href="https://huggingface.co/${esc(m.hf)}" target="_blank" rel="noopener">MODEL CARD &nearr;</a>` : ''}</div>
+  </header>
+  <div class="cols">
+    <div>
+      <section class="blk"><h2>What it is</h2><p class="about">${esc(m.description || 'Its maker has not described this one.')}</p></section>
+      ${good.length ? `<section class="blk"><h2>What it is good at</h2><div class="good">${good.map(g => `<div><b>${esc(g[0])}</b><span>${esc(g[1])}</span></div>`).join('')}</div>
+        <p class="note">Read from the maker's description, the model's specs and our own test.</p></section>` : ''}
+      ${text ? `<section class="blk"><h2>Call it</h2><div class="code"><pre>${esc(curl)}</pre>${copyBtn(curl)}</div>
+        <p class="note">Works with any client that speaks the usual chat completions format. <a href="/docs" style="text-decoration:underline;text-underline-offset:3px">Read the docs</a>.</p></section>` : ''}
+      ${sib.length ? `<section class="blk"><h2>More from ${esc(m.maker)}</h2><div class="sib">${sib.map(x => `<a href="${link('/models/', x.id)}"><b>${esc(x.name)}</b><span>${label(x)} · ${x.free ? 'Free' : x.priceIn != null ? usd(x.priceIn) + ' / ' + usd(x.priceOut) : 'n/a'}</span></a>`).join('')}</div></section>` : ''}
+    </div>
+    <aside class="side">
+      ${testBlock(m)}
+      <dl style="border-top:1px solid var(--line)">
+        ${row('Price in', m.free ? 'Free' : m.priceIn != null ? usd(m.priceIn) + ' per 1M tokens' : 'n/a')}
+        ${row('Price out', m.free ? 'Free' : m.priceOut != null ? usd(m.priceOut) + ' per 1M tokens' : 'n/a')}
+        ${row('Context', ctx(m.context))}
+        ${row('Takes', esc(m.inputs.join(', ')))}
+        ${row('Makes', esc(m.outputs.join(', ')))}
+        ${row('Weights', m.open ? 'Open' : 'Closed')}
+        ${row('Added', day(m.created * 1000))}
+        ${row('Guests', m.guest ? 'Can use it' : 'Wallet only')}
+      </dl>
+    </aside>
+  </div>`;
+}
+
+/* ---------- the stash ---------- */
+const WORDS = [
+  [/abliterat/i, 'Abliterated', 'The part of the model that produces refusals was found and removed from the weights. No retraining, so it keeps the skills of its base model.'],
+  [/heretic/i, 'Heretic', 'Refusals were removed with the Heretic tool, which searches for the lightest cut that stops the model declining.'],
+  [/uncensored/i, 'Uncensored', 'Its maker trained or edited it to answer without refusing.'],
+];
+function stash(m) {
+  document.title = `${m.name} by ${m.author} | Velour`;
+  const hf = 'https://huggingface.co/' + m.id;
+  const runs = m.gguf && (m.kind === 'text' || m.kind === 'vision');
+  const cmd = 'ollama run hf.co/' + m.id;
+  const good = WORDS.filter(w => w[0].test(m.id)).map(w => [w[1], w[2]]);
+  if (m.base) good.push(['Built on ' + m.base.split('/')[1], 'It inherits what its base model is good at. Read the base model card for its strengths.']);
+  if (m.kind === 'vision') good.push(['Reads images', 'Takes pictures as input alongside text.']);
+  if (m.kind === 'image' || m.kind === 'video' || m.kind === 'audio') good.push(['Makes ' + m.kind, `Produces ${m.kind}, not text.`]);
+  if (runs) good.push(['Ready to run', 'Ships as GGUF, so Ollama and llama.cpp can pull it in one line.']);
+  const b = parseFloat(m.size);
+  if (m.size && /B$/.test(m.size)) good.push(b <= 9 ? ['Runs on a laptop', `${m.size} parameters fits most recent laptops when quantized.`]
+    : b <= 40 ? ['Needs a strong GPU', `${m.size} parameters wants roughly 16 to 32 GB of memory when quantized.`]
+    : ['Workstation size', `${m.size} parameters needs a large GPU or a lot of memory.`]);
+  main.innerHTML = `
+  <nav class="crumb mono dim"><a href="/models">MODELS</a><span>/</span><a href="/models?shelf=stash">THE STASH</a><span>/</span><span>${esc(m.author)}</span></nav>
+  <header class="hd">
+    <div class="who mono"><span class="dim">${esc(m.author)}</span><span class="badge${runs ? '' : ' off'}"><i class="sq"></i>${runs ? 'Ready to run' : m.gguf ? 'GGUF' : 'Weights'}</span><span class="dim">Runs on your machine</span></div>
+    <h1>${esc(m.name)}</h1>
+    <div class="id"><b>ID</b><span>${esc(m.id)}</span>${copyBtn(m.id)}</div>
+    <div class="acts"><a class="btn go" href="${hf}" target="_blank" rel="noopener">OPEN THE MODEL CARD &nearr;</a><a class="btn quiet" href="/models">TRY A HOSTED MODEL</a></div>
+  </header>
+  <div class="cols">
+    <div>
+      <section class="blk"><h2>What it is</h2><p class="about">${m.base ? `An open model cut from ${esc(m.base)}` : 'An open model'} by ${esc(m.author)}, with the guard rails taken out. You download it and run it yourself, so nothing passes through Velour: no wallet, no key, no meter.</p></section>
+      ${good.length ? `<section class="blk"><h2>What to expect</h2><div class="good">${good.map(g => `<div><b>${esc(g[0])}</b><span>${esc(g[1])}</span></div>`).join('')}</div>
+        <p class="note">Read from the model's name, tags and size. We have not run this one ourselves.</p></section>` : ''}
+      ${runs ? `<section class="blk"><h2>Run it</h2><div class="code"><pre>${esc(cmd)}</pre>${copyBtn(cmd)}</div><p class="note">Needs <a href="https://ollama.com" target="_blank" rel="noopener" style="text-decoration:underline;text-underline-offset:3px">Ollama</a> installed. llama.cpp can pull the same files.</p></section>` : ''}
+    </div>
+    <aside class="side">
+      <dl>
+        ${row('Size', m.size ? esc(m.size) + ' parameters' : 'n/a')}
+        ${row('Type', esc(m.kind))}
+        ${row('Base', m.base ? `<a href="https://huggingface.co/${esc(m.base)}" target="_blank" rel="noopener">${esc(m.base)}</a>` : 'Not listed')}
+        ${row('Licence', m.license ? esc(m.license) : 'See model card')}
+        ${row('Context', m.context ? ctx(m.context) : 'n/a')}
+        ${row('Pulls', num(m.downloads))}
+        ${row('Likes', num(m.likes))}
+        ${row('Published', day(m.created))}
+        ${row('Updated', day(m.updated))}
+      </dl>
+    </aside>
+  </div>`;
+}
+
+main.addEventListener('click', async e => {
+  const b = e.target.closest('[data-copy]');
+  if (!b) return;
+  const was = b.textContent;
+  try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'COPIED'; } catch { b.textContent = 'FAILED'; }
+  setTimeout(() => { b.textContent = was; }, 1400);
+});
+
+fetch(local ? '/api/local' : '/api/models').then(r => r.ok ? r.json() : Promise.reject(r)).then(d => {
+  const all = d.models || [], m = all.find(x => x.id === id);
+  if (!m) return local
+    ? gone(`${esc(id)} is not on the stash right now. It may have stopped trending.`, '/models?shelf=stash')
+    : gone(`${esc(id) || 'That model'} is not on the bolt.`, '/models');
+  local ? stash(m) : hosted(m, all);
+}).catch(() => gone('This model would not load. Reload to try again.', local ? '/models?shelf=stash' : '/models'));
+})();
+</script>
+<script src="/wallet.js"></script>
+</body>
+</html>

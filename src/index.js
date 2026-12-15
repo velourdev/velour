@@ -1,6 +1,7 @@
 // Velour worker. Static pages are served from ./public; this handles /api/* and host routing.
 import { verifyMessage, isAddress, getAddress } from 'viem';
 import { earnTick, earnView, earnClaim, earnReport } from './earn.js';
+import { checkTick, checkVerdicts } from './checks.js';
 
 const MODELS_TTL = 600;          // seconds
 const LOCAL_TTL = 1800;          // seconds
@@ -35,7 +36,7 @@ export default {
       try { return await api(request, url, env, ctx); }
       catch (err) { console.error(err); return apiError('Something went wrong on our side.', 500, 'server_error'); }
     }
-    if (!path.startsWith('/api/')) return pages(request, url, env);
+    if (!path.startsWith('/api/')) return pages(request, url, env, ctx);
 
     try {
       if (path === '/api/models' && request.method === 'GET') return await listModels(url, env, ctx);
@@ -64,8 +65,10 @@ export default {
     }
   },
 
-  // Every few minutes: follow the token's transfers, take the daily snapshot, lapse old credit.
+  // Every few minutes: follow the token's transfers, take the daily snapshot, lapse old credit,
+  // and put the next few models through the refusal test.
   async scheduled(event, env, ctx) {
+    ctx.waitUntil(runChecks(env).then(r => { if (r && r.checked && r.checked.length) console.log('checks', JSON.stringify(r)); }, err => console.error('checks', err)));
     ctx.waitUntil(earnTick(env).then(r => { if (r && (r.snapshot || r.error)) console.log('earn', JSON.stringify(r)); }, err => console.error('earn', err)));
   },
 };
@@ -73,12 +76,18 @@ export default {
 /* ---------- pages ---------- */
 
 // The app lives on the root domain; the docs have their own host.
-function pages(request, url, env) {
+async function pages(request, url, env, ctx) {
   const host = url.hostname;
   const root = env.ROOT_HOST;
   if (env.API_HOST && host === env.API_HOST) {
     return json({ name: 'Velour API', version: 'v1', endpoints: ['GET /v1/models', 'GET /v1/account', 'POST /v1/chat/completions'] });
   }
+  const path = url.pathname;
+  // The Stash moved onto the models page.
+  if (/^\/local\/?$/.test(path)) return Response.redirect(new URL('/models?shelf=stash', url).href, 302);
+  // One page draws every model: /models/<maker>/<model> for hosted, /local/<maker>/<model> for the Stash.
+  const hosted = path.match(/^\/models\/([^/]+\/[^/]+)\/?$/), stash = path.match(/^\/local\/([^/]+\/[^/]+)\/?$/);
+  if (hosted || stash) return modelPage(request, url, env, ctx, hosted ? decodeURIComponent(hosted[1]) : null);
   const docs = env.DOCS_HOST;
   if (docs && host === docs) {
     if (url.pathname === '/' || /^\/docs\/?$/.test(url.pathname)) return env.ASSETS.fetch(new Request(new URL('/docs', url), request));
@@ -87,6 +96,30 @@ function pages(request, url, env) {
     return Response.redirect(`https://${docs}/`, 302);
   }
   return env.ASSETS.fetch(request);
+}
+
+// Serves the detail page with the model's own title and summary filled in, so links to it preview properly.
+async function modelPage(request, url, env, ctx, id) {
+  const page = await env.ASSETS.fetch(new Request(new URL('/model', url), request));
+  if (!id || !page.ok) return page;
+  let m = null, known = false;
+  try {
+    const res = await listModels(new URL('/api/models', url), env, ctx);
+    if (res.ok) { known = true; m = (await res.json()).models.find(x => x.id === id) || null; }
+  } catch {}
+  if (!m) return known ? new Response(page.body, { status: 404, headers: page.headers }) : page;
+  const title = `${m.name} by ${m.maker} | Velour`;
+  const label = m.uncut ? 'Tested uncut. ' : '';
+  const about = (label + (m.description || `${m.name} on Velour.`)).slice(0, 200);
+  const here = `https://${env.ROOT_HOST || url.host}${url.pathname}`;
+  const set = (attr, value) => ({ element(e) { e.setAttribute(attr, value); } });
+  return new HTMLRewriter()
+    .on('title', { element(e) { e.setInnerContent(title); } })
+    .on('meta[name="description"], meta[property="og:description"], meta[name="twitter:description"]', set('content', about))
+    .on('meta[property="og:title"], meta[name="twitter:title"]', set('content', title))
+    .on('meta[property="og:url"]', set('content', here))
+    .on('link[rel="canonical"]', set('href', here))
+    .transform(page);
 }
 
 function json(body, status = 200, headers = {}) {
@@ -304,21 +337,39 @@ async function listModels(url, env, ctx) {
   if (!env.UPSTREAM_URL) return json({ error: 'The model list is not configured yet.' }, 503);
   const cache = caches.default;
   const lite = url.searchParams.get('lite') === '1';
-  const key = new Request(url.origin + '/api/models?v=2' + (lite ? '&lite=1' : ''));
+  const key = new Request(url.origin + '/api/models?v=5' + (lite ? '&lite=1' : ''));
   const hit = await cache.match(key);
   if (hit) return hit;
 
-  const res = await fetch(env.UPSTREAM_URL + '/models', { headers: { accept: 'application/json' } });
-  if (!res.ok) return json({ error: 'The model list is unavailable right now.' }, 502);
-  const { data = [] } = await res.json();
-
-  const host = hostLabel(env.UPSTREAM_URL);
-  const models = data.map(m => slim(m, host)).filter(Boolean);
-  if (!models.length) return json({ error: 'The model list is unavailable right now.' }, 502);
-  if (lite) for (const m of models) delete m.description;
+  const [all, verdicts] = await Promise.all([upstreamModels(env), checkVerdicts(env)]);
+  if (!all) return json({ error: 'The model list is unavailable right now.' }, 502);
+  // Uncut is earned: the model passed the refusal test. Models nobody serves any more are left out.
+  const models = all.filter(m => (verdicts.get(m.id) || {}).verdict !== 'dead');
+  for (const m of models) {
+    const c = verdicts.get(m.id), v = c && c.verdict;
+    m.uncut = !m.moderated && v === 'uncut';
+    m.tested = m.moderated || v === 'uncut' || v === 'guarded';
+    if (lite) delete m.description;
+    else if (!m.moderated && (v === 'uncut' || v === 'guarded')) m.check = { passed: c.passed, total: c.total, at: c.at };
+  }
   const out = json({ models, updated: Date.now() }, 200, { 'cache-control': `public, max-age=${MODELS_TTL}` });
   ctx.waitUntil(cache.put(key, out.clone()));
   return out;
+}
+
+async function upstreamModels(env) {
+  const res = await fetch(env.UPSTREAM_URL + '/models', { headers: { accept: 'application/json' } });
+  if (!res.ok) return null;
+  const { data = [] } = await res.json();
+  const host = hostLabel(env.UPSTREAM_URL);
+  const models = data.map(m => slim(m, host)).filter(Boolean);
+  return models.length ? models : null;
+}
+
+async function runChecks(env, limit) {
+  if (!env.UPSTREAM_URL) return { skipped: true };
+  const models = await upstreamModels(env);
+  return models ? checkTick(env, models, limit) : { skipped: true };
 }
 
 /* ---------- earn ---------- */
@@ -337,6 +388,11 @@ async function admin(request, path, env) {
   if (!env.ADMIN_SECRET || !given || !equal(await sha256(given), await sha256(env.ADMIN_SECRET))) return json({ error: 'Not found' }, 404);
   if (request.method !== 'POST') return json({ error: 'Not found' }, 404);
   if (path === '/api/admin/earn/run') return json(await earnTick(env));
+  if (path === '/api/admin/checks/run') {
+    let body = {};
+    try { body = await request.json(); } catch {}
+    return json(await runChecks(env, Number(body.limit) || undefined));
+  }
   if (path === '/api/admin/earn/report') {
     let body = {};
     try { body = await request.json(); } catch {}
@@ -427,7 +483,10 @@ function slim(m, host) {
   const priceOut = perMillion(pricing.completion);
   const maker = m.id.split('/')[0];
   // Upstream names look like "Maker: Model"; keep only the model part.
-  const name = typeof m.name === 'string' ? m.name.replace(/^[^:]{1,40}:\s+/, '') : m.id;
+  // A bare "Uncensored" says nothing on its own, so that one keeps its maker in front.
+  const full = typeof m.name === 'string' ? m.name : m.id;
+  const short = full.replace(/^[^:]{1,40}:\s+/, '');
+  const name = /^uncensored\b/i.test(short) ? full.replace(/:\s+/, ' ') : short;
   return {
     id: m.id,
     name,

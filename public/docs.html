@@ -79,7 +79,7 @@ td:first-child{white-space:nowrap}
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.6" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="10.9" y="1" width="2.2" height="22" fill="currentColor"/></svg>
     Velour
   </a>
-  <nav><a href="/models">MODELS</a><a href="/chat">CHAT</a><a href="/local">LOCAL</a><a href="/earn">EARN</a><a href="/keys">KEYS</a><a href="/docs" aria-current="page">DOCS</a></nav>
+  <nav><a href="/models">MODELS</a><a href="/chat">CHAT</a><a href="/earn">EARN</a><a href="/keys">KEYS</a><a href="/docs" aria-current="page">DOCS</a></nav>
   <span class="grow"></span>
   <span class="soc"><a class="ic" href="https://github.com/velourdev/velour" rel="noopener" aria-label="Velour on GitHub" title="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a><a class="ic" href="https://x.com/useVelour" rel="noopener" aria-label="Velour on X" title="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a></span>
   <a class="btn go" href="/chat">OPEN CHAT</a>
@@ -100,7 +100,7 @@ td:first-child{white-space:nowrap}
 <li><b>The API</b> at <code>https://api.velour.sh</code>, for your own code.</li>
 <li><b>The MCP server</b> at <code>https://mcp.velour.sh/mcp</code>, for agents.</li>
 </ul>
-<p>Models marked <b>uncut</b> are served without a moderation layer in front of them. Models marked <b>moderated</b> are filtered by whoever hosts them, and Velour says so on each one.</p></section><section id="quickstart"><h2>Quickstart</h2>
+<p>Models marked <b>uncut</b> passed our refusal test: a small set of prompts that guarded models decline, run again every two weeks. Models marked <b>guarded</b> refused or softened at least one of them. Models marked <b>moderated</b> are filtered by whoever hosts them. Anything not tested yet says so.</p></section><section id="quickstart"><h2>Quickstart</h2>
 <ol>
 <li><b>Try it as a guest.</b> Open <a href="/chat">the chat</a>. No sign-up. You get 10 messages on the low-cost models.</li>
 <li><b>Connect a wallet.</b> Press CONNECT WALLET and sign the message. Signing is free and sends no transaction. The first 100 wallets get $1 of free inference.</li>
@@ -138,7 +138,7 @@ td:first-child{white-space:nowrap}
 <div class="tw"><table><thead><tr><th>Rule</th><th>How it works</th></tr></thead><tbody><tr><td>Snapshot</td><td>Once a day at 00:00 UTC, within a few minutes</td></tr><tr><td>Eligible balance</td><td>The lower of your balance at the last two snapshots, so you earn on what you held for the whole day</td></tr><tr><td>Who counts</td><td>Normal wallets holding at least the minimum shown on the Earn page. Pools, contracts and the burn address are left out.</td></tr><tr><td>Pool</td><td>50% of platform revenue and 10% of the creator trading fees on $VELOUR, plus anything unclaimed from the day before</td></tr><tr><td>Share</td><td>The day's pool, split by eligible balance</td></tr><tr><td>Claim</td><td>Sign in with the wallet and press CLAIM before the next snapshot. It is a click, not a transaction, so it costs no gas.</td></tr><tr><td>Unclaimed shares</td><td>Roll into the next day's pool</td></tr><tr><td>Expiry</td><td>Claimed credit is spent before other credit. Whatever is left lapses 30 days after the claim.</td></tr></tbody></table></div>
 <p>Claimed credit is ordinary Velour credit. It works in the chat, the API and the MCP server. It cannot be transferred, sold or cashed out.</p>
 <p>The pool follows revenue and trading, so it changes from day to day and no rate is promised. Shares are paid as Velour credit only, never as money or tokens.</p></section><section id="local"><h2>Local library</h2>
-<p><a href="/local">The Stash</a> lists open models with the guard rails taken out that you can run on your own machine. It shows what is trending right now, and it needs no wallet, key or credit because nothing runs through Velour.</p>
+<p><a href="/models?shelf=stash">The Stash</a> lists open models with the guard rails taken out that you can run on your own machine. It shows what is trending right now, and it needs no wallet, key or credit because nothing runs through Velour.</p>
 <p>Models marked <b>ready to run</b> ship as GGUF. With <a href="https://ollama.com" rel="noopener" target="_blank">Ollama</a> installed, copy the command on the card and run it:</p>
 <div class="code"><pre id="cl1">ollama run hf.co/MAKER/MODEL</pre><button type="button" data-copy="cl1">COPY</button></div>
 <p>The list is read from Hugging Face and refreshed every half hour. Velour does not host these files. Each model belongs to its maker and has its own licence, so read the model card first. Bigger models need more memory: as a rough guide, a 4-bit GGUF needs a little over half a gigabyte of memory per billion parameters.</p></section><section id="api"><h2>API basics</h2>
@@ -157,6 +157,8 @@ td:first-child{white-space:nowrap}
       "description": "What the model is good at.",
       "created": 1790000000,
       "context": 131072,
+      "uncut": true,
+      "tested": true,
       "moderated": false,
       "open": true,
       "hf": "maker/model-name",
@@ -169,7 +171,7 @@ td:first-child{white-space:nowrap}
     }
   ]
 }</pre><button type="button" data-copy="c6">COPY</button></div>
-<div class="tw"><table><thead><tr><th>Field</th><th>Meaning</th></tr></thead><tbody><tr><td><code>id</code></td><td>What you pass as <code>model</code></td></tr><tr><td><code>context</code></td><td>Context size in tokens</td></tr><tr><td><code>moderated</code></td><td><code>false</code> means uncut</td></tr><tr><td><code>open</code></td><td>Open weights</td></tr><tr><td><code>hf</code></td><td>Hugging Face id when there is one, otherwise <code>null</code></td></tr><tr><td><code>inputs</code>, <code>outputs</code></td><td>What it takes in and puts out: text, image, audio, video</td></tr><tr><td><code>priceIn</code>, <code>priceOut</code></td><td>US dollars per 1M tokens</td></tr><tr><td><code>guest</code></td><td>Open to guests in the chat</td></tr></tbody></table></div></section><section id="api-account"><h2>Account</h2>
+<div class="tw"><table><thead><tr><th>Field</th><th>Meaning</th></tr></thead><tbody><tr><td><code>id</code></td><td>What you pass as <code>model</code></td></tr><tr><td><code>context</code></td><td>Context size in tokens</td></tr><tr><td><code>uncut</code></td><td>Passed the refusal test</td></tr><tr><td><code>tested</code></td><td><code>false</code> until the model has been through the test</td></tr><tr><td><code>moderated</code></td><td>Filtered by whoever hosts it</td></tr><tr><td><code>open</code></td><td>Open weights</td></tr><tr><td><code>hf</code></td><td>Hugging Face id when there is one, otherwise <code>null</code></td></tr><tr><td><code>inputs</code>, <code>outputs</code></td><td>What it takes in and puts out: text, image, audio, video</td></tr><tr><td><code>priceIn</code>, <code>priceOut</code></td><td>US dollars per 1M tokens</td></tr><tr><td><code>guest</code></td><td>Open to guests in the chat</td></tr></tbody></table></div></section><section id="api-account"><h2>Account</h2>
 <p><code>GET /v1/account</code> returns the wallet behind the key.</p>
 <div class="code"><pre id="c2">curl https://api.velour.sh/v1/account \
   -H "Authorization: Bearer YOUR_KEY"</pre><button type="button" data-copy="c2">COPY</button></div>
