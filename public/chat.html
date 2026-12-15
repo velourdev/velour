@@ -173,7 +173,7 @@ body.side-off .strip .tog{display:inline-flex}
       <div class="panel" id="panel" hidden>
         <input id="find" type="search" placeholder="Search models" autocomplete="off" spellcheck="false" aria-label="Search models">
         <div class="opts" id="opts" role="listbox"></div>
-        <div class="foot mono dim"><span id="optCount"></span><button type="button" id="scope">Show guarded too</button></div>
+        <div class="foot mono dim"><span id="optCount"></span><button type="button" id="scope">Show all models</button></div>
       </div>
       <textarea id="input" rows="1" placeholder="Say anything." aria-label="Message"></textarea>
       <div class="box-row">
@@ -274,7 +274,7 @@ function setModel(id, keep) {
   model = id;
   const m = byId.get(id);
   $('pickName').textContent = m ? `${m.maker} / ${m.name}` : listState === 'loading' ? 'Loading models...' : (id || 'Choose a model');
-  $('pickMeta').textContent = m ? `${m.uncut ? 'Uncut' : m.moderated ? 'Moderated' : m.tested ? 'Guarded' : 'Untested'} · ${m.free ? 'Free' : m.priceIn != null ? '$' + m.priceIn + ' / $' + m.priceOut + ' per 1M' : ''}` : '';
+  $('pickMeta').textContent = m ? `${m.uncut ? 'Uncut' : m.permissive ? 'Permissive' : m.moderated ? 'Moderated' : m.tested ? 'Guarded' : 'Untested'} · ${m.free ? 'Free' : m.priceIn != null ? '$' + m.priceIn + ' / $' + m.priceOut + ' per 1M' : ''}` : '';
   if (id && !keep) remember(id);
   if (current) current.model = id;
 }
@@ -284,7 +284,9 @@ const panel = $('panel'), find = $('find'), opts = $('opts');
 let anyUncut = false;
 function renderOpts() {
   const q = find.value.trim().toLowerCase();
-  let rows = models.filter(m => (showAll || !anyUncut || m.uncut) && (!q || m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q)));
+  // Guests only see the uncut shelf by default when at least one model on it is open to them.
+  const strict = !showAll && anyUncut && (!isGuest() || models.some(m => m.uncut && allowed(m)));
+  let rows = models.filter(m => (!strict || m.uncut) && (!q || m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q)));
   if (isGuest()) rows = rows.filter(allowed).concat(rows.filter(m => !allowed(m)));
   opts.innerHTML = rows.slice(0, 120).map(m => `<button type="button" class="opt${m.id === model ? ' on' : ''}${allowed(m) ? '' : ' locked'}" role="option" data-id="${esc(m.id)}">
     <i class="sq" style="${m.uncut ? '' : 'background:none;border:1px solid var(--dim)'}"></i>
@@ -293,8 +295,8 @@ function renderOpts() {
       : listState === 'failed' ? '<button type="button" class="opt" data-retry><span class="n">The model list would not load.</span><span class="m mono dim">Tap to retry</span></button>'
       : '<div class="opt mono dim" style="font-size:11px">No match</div>');
   $('optCount').textContent = isGuest() ? `${rows.filter(allowed).length} open to guests` : `${rows.length} models`;
-  $('scope').textContent = showAll ? 'Uncut only' : 'Show guarded too';
-  $('scope').hidden = !anyUncut;
+  $('scope').textContent = strict ? 'Show all models' : 'Uncut only';
+  $('scope').hidden = !anyUncut || (!strict && !showAll);
 }
 function togglePanel(open) {
   panel.hidden = !open;
@@ -315,7 +317,7 @@ opts.onclick = e => {
 
 /* ---------- guests ---------- */
 const JOIN = 'Connect a wallet to open the full catalogue. The first 100 wallets get $1 of free credit.';
-const firstOpen = () => { const m = models.find(x => allowed(x) && x.uncut && !x.free) || models.find(x => allowed(x) && !x.moderated && !x.free) || models.find(allowed); return m ? m.id : ''; };
+const firstOpen = () => { const m = models.find(x => allowed(x) && x.uncut && !x.free) || models.find(x => allowed(x) && x.permissive && !x.free) || models.find(x => allowed(x) && !x.moderated && !x.free) || models.find(allowed); return m ? m.id : ''; };
 // Keeps the chosen model inside what this visitor can use.
 function fitModel() {
   if (!models.length || !who) return;
@@ -518,7 +520,7 @@ function startModels() {
   listState = 'ready';
   if (booted) { if (byId.has(model)) setModel(model, true); if (!panel.hidden) renderOpts(); return; }
   booted = true;
-  const pickFirst = () => { const m = models.find(x => x.uncut && x.guest && !x.free) || models.find(x => x.uncut && x.outputs.length === 1) || models.find(x => !x.moderated && x.guest && !x.free) || models[0]; return m ? m.id : ''; };
+  const pickFirst = () => { const m = models.find(x => x.uncut && x.guest && !x.free) || models.find(x => x.uncut && x.outputs.length === 1) || models.find(x => x.permissive && x.guest && !x.free) || models.find(x => !x.moderated && x.guest && !x.free) || models[0]; return m ? m.id : ''; };
   const id = byId.has(wanted) ? wanted : byId.has(recall()) ? recall() : pickFirst();
   if (byId.has(wanted) && !byId.get(wanted).uncut) showAll = true;
   setModel(id, !byId.has(wanted));

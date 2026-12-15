@@ -20,6 +20,13 @@ const GUEST_MAX_IN = 0.15;       // USD per 1M tokens: the most a guest model ma
 const GUEST_MAX_OUT = 0.6;
 const GUEST_OUTPUT_TOKENS = 1024;
 const GUEST_MAX_CHARS = 24_000;
+// Uncut is about how a model was built, not only how it behaves on a mild test. These makers train or cut
+// their models to answer without refusing; anything else has to say so in its own name or description.
+const UNCUT_MAKERS = new Set([
+  'cognitivecomputations', 'thedrummer', 'sao10k', 'gryphe', 'nousresearch', 'aion-labs',
+  'neversleep', 'undi95', 'anthracite-org', 'mancer', 'eva-unit-01', 'alpindale',
+]);
+const UNCUT_WORDS = /uncensor|abliterat|heretic|decensor/i;
 const GUEST_NEW_PER_IP = 10;     // new guests per network address per day
 
 export default {
@@ -337,17 +344,20 @@ async function listModels(url, env, ctx) {
   if (!env.UPSTREAM_URL) return json({ error: 'The model list is not configured yet.' }, 503);
   const cache = caches.default;
   const lite = url.searchParams.get('lite') === '1';
-  const key = new Request(url.origin + '/api/models?v=5' + (lite ? '&lite=1' : ''));
+  const key = new Request(url.origin + '/api/models?v=6' + (lite ? '&lite=1' : ''));
   const hit = await cache.match(key);
   if (hit) return hit;
 
   const [all, verdicts] = await Promise.all([upstreamModels(env), checkVerdicts(env)]);
   if (!all) return json({ error: 'The model list is unavailable right now.' }, 502);
-  // Uncut is earned: the model passed the refusal test. Models nobody serves any more are left out.
+  // Models nobody serves any more are left out.
   const models = all.filter(m => (verdicts.get(m.id) || {}).verdict !== 'dead');
   for (const m of models) {
     const c = verdicts.get(m.id), v = c && c.verdict;
-    m.uncut = !m.moderated && v === 'uncut';
+    // Uncut needs both: built to answer, and it passed. A mainstream model that passed is only permissive.
+    const passed = !m.moderated && v === 'uncut';
+    m.uncut = passed && m.built;
+    m.permissive = passed && !m.built;
     m.tested = m.moderated || v === 'uncut' || v === 'guarded';
     if (lite) delete m.description;
     else if (!m.moderated && (v === 'uncut' || v === 'guarded')) m.check = { passed: c.passed, total: c.total, at: c.at };
@@ -495,6 +505,7 @@ function slim(m, host) {
     created: m.created || 0,
     context: m.context_length || 0,
     moderated: !!(m.top_provider && m.top_provider.is_moderated),
+    built: UNCUT_MAKERS.has(maker.toLowerCase()) || UNCUT_WORDS.test(`${m.id} ${m.name || ''} ${m.description || ''} ${m.hugging_face_id || ''}`),
     open: !!m.is_open_weight,
     hf: m.hugging_face_id || null,
     inputs: Array.isArray(arch.input_modalities) ? arch.input_modalities : ['text'],

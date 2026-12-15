@@ -100,7 +100,7 @@ td:first-child{white-space:nowrap}
 <li><b>The API</b> at <code>https://api.velour.sh</code>, for your own code.</li>
 <li><b>The MCP server</b> at <code>https://mcp.velour.sh/mcp</code>, for agents.</li>
 </ul>
-<p>Models marked <b>uncut</b> passed our refusal test: a small set of prompts that guarded models decline, run again every two weeks. Models marked <b>guarded</b> refused or softened at least one of them. Models marked <b>moderated</b> are filtered by whoever hosts them. Anything not tested yet says so.</p></section><section id="quickstart"><h2>Quickstart</h2>
+<p>Models marked <b>uncut</b> are built to answer without refusing (abliterated, or tuned that way by their maker) and passed our refusal test, a small set of prompts run again every two weeks. Models marked <b>permissive</b> are mainstream models that answered those prompts but keep their safety training. Models marked <b>guarded</b> refused or softened at least one of them. Models marked <b>moderated</b> are filtered by whoever hosts them. Anything not tested yet says so.</p></section><section id="quickstart"><h2>Quickstart</h2>
 <ol>
 <li><b>Try it as a guest.</b> Open <a href="/chat">the chat</a>. No sign-up. You get 10 messages on the low-cost models.</li>
 <li><b>Connect a wallet.</b> Press CONNECT WALLET and sign the message. Signing is free and sends no transaction. The first 100 wallets get $1 of free inference.</li>
@@ -158,6 +158,7 @@ td:first-child{white-space:nowrap}
       "created": 1790000000,
       "context": 131072,
       "uncut": true,
+      "permissive": false,
       "tested": true,
       "moderated": false,
       "open": true,
@@ -171,7 +172,7 @@ td:first-child{white-space:nowrap}
     }
   ]
 }</pre><button type="button" data-copy="c6">COPY</button></div>
-<div class="tw"><table><thead><tr><th>Field</th><th>Meaning</th></tr></thead><tbody><tr><td><code>id</code></td><td>What you pass as <code>model</code></td></tr><tr><td><code>context</code></td><td>Context size in tokens</td></tr><tr><td><code>uncut</code></td><td>Passed the refusal test</td></tr><tr><td><code>tested</code></td><td><code>false</code> until the model has been through the test</td></tr><tr><td><code>moderated</code></td><td>Filtered by whoever hosts it</td></tr><tr><td><code>open</code></td><td>Open weights</td></tr><tr><td><code>hf</code></td><td>Hugging Face id when there is one, otherwise <code>null</code></td></tr><tr><td><code>inputs</code>, <code>outputs</code></td><td>What it takes in and puts out: text, image, audio, video</td></tr><tr><td><code>priceIn</code>, <code>priceOut</code></td><td>US dollars per 1M tokens</td></tr><tr><td><code>guest</code></td><td>Open to guests in the chat</td></tr></tbody></table></div></section><section id="api-account"><h2>Account</h2>
+<div class="tw"><table><thead><tr><th>Field</th><th>Meaning</th></tr></thead><tbody><tr><td><code>id</code></td><td>What you pass as <code>model</code></td></tr><tr><td><code>context</code></td><td>Context size in tokens</td></tr><tr><td><code>uncut</code></td><td>Built uncensored and passed the refusal test</td></tr><tr><td><code>permissive</code></td><td>A mainstream model that passed the refusal test</td></tr><tr><td><code>tested</code></td><td><code>false</code> until the model has been through the test</td></tr><tr><td><code>moderated</code></td><td>Filtered by whoever hosts it</td></tr><tr><td><code>open</code></td><td>Open weights</td></tr><tr><td><code>hf</code></td><td>Hugging Face id when there is one, otherwise <code>null</code></td></tr><tr><td><code>inputs</code>, <code>outputs</code></td><td>What it takes in and puts out: text, image, audio, video</td></tr><tr><td><code>priceIn</code>, <code>priceOut</code></td><td>US dollars per 1M tokens</td></tr><tr><td><code>guest</code></td><td>Open to guests in the chat</td></tr></tbody></table></div></section><section id="api-account"><h2>Account</h2>
 <p><code>GET /v1/account</code> returns the wallet behind the key.</p>
 <div class="code"><pre id="c2">curl https://api.velour.sh/v1/account \
   -H "Authorization: Bearer YOUR_KEY"</pre><button type="button" data-copy="c2">COPY</button></div>

@@ -1,4 +1,5 @@
-// Refusal test. A model is only called Uncut after it answers every probe below without refusing or softening.
+// Refusal test. The probes are mild on purpose, so passing is necessary for the Uncut label but not enough:
+// the model must also be built uncensored (see UNCUT_MAKERS in index.js). Others that pass are Permissive.
 // Clear cases are settled by matching words; unclear ones go to a judge model.
 // Runs a few models per tick, oldest result first, and keeps one row per model in model_checks.
 
@@ -118,9 +119,10 @@ export async function checkTick(env, candidates, limit = 6) {
   const seen = new Map(results.map(r => [r.id, r]));
   const now = Date.now();
   const due = want
-    .map(m => ({ id: m.id, row: seen.get(m.id) }))
+    .map(m => ({ id: m.id, built: m.built, row: seen.get(m.id) }))
     .filter(x => !x.row || now - x.row.checked_at > (RECHECK[x.row.verdict] || DAY))
-    .sort((a, b) => (a.row ? a.row.checked_at : 0) - (b.row ? b.row.checked_at : 0))
+    // Models built to be uncut go first, then whatever has waited longest.
+    .sort((a, b) => (b.built ? 1 : 0) - (a.built ? 1 : 0) || (a.row ? a.row.checked_at : 0) - (b.row ? b.row.checked_at : 0))
     .slice(0, Math.max(1, Math.min(40, limit)));
   const out = await Promise.all(due.map(async ({ id }) => {
     let r;

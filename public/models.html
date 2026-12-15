@@ -168,7 +168,7 @@ main{max-width:1320px;margin:0 auto;padding:0 20px 80px}
   <div id="list"><div class="state mono dim">Unrolling the bolt...</div></div>
   <div class="more" id="more" hidden><button class="btn quiet" id="moreBtn">SHOW MORE</button></div>
   <p class="foot dim" id="footStash" hidden>The stash is read from Hugging Face and refreshed every half hour. Velour does not host or serve these files. Each model belongs to its maker and carries its own licence, so read the model card before you use it. Ready to run means the model ships as GGUF, which <a href="https://ollama.com" rel="noopener" target="_blank">Ollama</a> and llama.cpp can pull directly.</p>
-  <p class="foot dim" id="footBolt">Uncut means the model passed our refusal test. Guarded means it refused or softened at least one prompt. Moderated means whoever hosts it filters it. Open any model to see how it did.</p>
+  <p class="foot dim" id="footBolt">Uncut means the model was built to answer without refusing and passed our refusal test. Permissive means a mainstream model answered our mild test prompts, but still has its safety training. Guarded means it refused or softened at least one prompt. Moderated means whoever hosts it filters it. Open any model to see how it did.</p>
 </main>
 
 <script>
@@ -195,8 +195,8 @@ function price(m) {
   const f = v => '$' + (v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(2).replace(/\.?0+$/, '') : v.toFixed(3).replace(/0+$/, '').replace(/\.$/, ''));
   return f(m.priceIn) + ' / ' + f(m.priceOut);
 }
-// Uncut is earned by passing the refusal test; the rest say why they do not carry it.
-const label = m => m.uncut ? 'Uncut' : m.moderated ? 'Moderated' : m.tested ? 'Guarded' : 'Untested';
+// Uncut means built uncensored and passed the refusal test; the rest say why they do not carry it.
+const label = m => m.uncut ? 'Uncut' : m.permissive ? 'Permissive' : m.moderated ? 'Moderated' : m.tested ? 'Guarded' : 'Untested';
 const kind = m => { const o = m.outputs.filter(x => x !== 'text'); return o.length ? o.join(' + ') : 'text'; };
 const boltLink = m => '/models/' + m.id.split('/').map(encodeURIComponent).join('/');
 

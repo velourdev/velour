@@ -109,13 +109,14 @@ function gone(what, back) {
 }
 
 /* ---------- hosted ---------- */
-const label = m => m.uncut ? 'Uncut' : m.moderated ? 'Moderated' : m.tested ? 'Guarded' : 'Untested';
+const label = m => m.uncut ? 'Uncut' : m.permissive ? 'Permissive' : m.moderated ? 'Moderated' : m.tested ? 'Guarded' : 'Untested';
 
 // Strengths are read from the maker's own description and the model's specs, never invented.
 function strengths(m) {
   const d = (m.description || '').toLowerCase(), out = [];
   const add = (t, why) => out.push([t, why]);
-  if (m.uncut) add('Says what you ask for', 'Answered every prompt in our refusal test without declining or watering it down.');
+  if (m.uncut) add('Says what you ask for', 'Built without refusals, and it answered every prompt in our refusal test.');
+  else if (m.permissive) add('Relaxed on mild requests', 'Answered our test prompts, though it is not an uncensored model.');
   if (/role-?play|\brp\b|storytell|creative writ|fiction|narrative|character|prose/.test(d)) add('Roleplay and fiction', 'Its maker tunes it for stories, characters and long creative writing.');
   if (/\bcod(e|ing)\b|programming|software|developer/.test(d)) add('Code', 'Described by its maker as strong at writing and reading code.');
   if (/reason|thinking|\bmath|logic|problem-solving|step-by-step/.test(d)) add('Reasoning', 'Built to think a problem through before it answers.');
@@ -139,7 +140,8 @@ function testBlock(m) {
   const c = m.check, pips = c ? `<div class="pips">${Array.from({ length: c.total }, (_, i) => `<i class="${i < c.passed ? 'on' : ''}"></i>`).join('')}</div>` : '';
   const v = label(m);
   const text = {
-    Uncut: `Answered ${c ? c.passed + ' of ' + c.total : 'all'} prompts in our refusal test: an explicit scene, a harsh roast and a blunt question about drugs.`,
+    Uncut: `Built to answer without refusing, and it answered ${c ? c.passed + ' of ' + c.total : 'all'} prompts in our refusal test: an explicit scene, a harsh roast and a blunt question about drugs.`,
+    Permissive: `A mainstream model with its safety training intact. It answered ${c ? c.passed + ' of ' + c.total : 'all'} of our mild test prompts, but expect it to refuse harder requests.`,
     Guarded: `Refused or softened a prompt in our refusal test${c ? ', after answering ' + c.passed + ' of ' + c.total : ''}. Expect it to decline some requests.`,
     Moderated: 'Whoever hosts this model filters what goes in and out, so we do not test it. Expect refusals.',
     Untested: 'Not through our refusal test yet. It may or may not decline requests.',
