@@ -1,6 +1,7 @@
 {
   "name": "velour",
   "main": "src/index.js",
+  "rules": [{ "type": "Data", "globs": ["**/*.ttf", "**/*.jpg"], "fallthrough": true }],
   "compatibility_date": "2025-09-01",
   "dev": { "host": "localhost" },
   "workers_dev": false,

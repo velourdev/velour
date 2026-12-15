@@ -2,6 +2,12 @@
 import { verifyMessage, isAddress, getAddress } from 'viem';
 import { earnTick, earnView, earnClaim, earnReport } from './earn.js';
 import { checkTick, checkVerdicts } from './checks.js';
+import { initWasm, Resvg } from '@resvg/resvg-wasm';
+import resvgWasm from '@resvg/resvg-wasm/index_bg.wasm';
+import fontSans from './fonts/Geist-Regular.ttf';
+import fontMono from './fonts/GeistMono-Regular.ttf';
+import ogBackdrop from './og-bg.jpg';
+import { modelSvg } from './og.js';
 
 const MODELS_TTL = 600;          // seconds
 const LOCAL_TTL = 1800;          // seconds
@@ -94,7 +100,9 @@ async function pages(request, url, env, ctx) {
   if (/^\/local\/?$/.test(path)) return Response.redirect(new URL('/models?shelf=stash', url).href, 302);
   // One page draws every model: /models/<maker>/<model> for hosted, /local/<maker>/<model> for the Stash.
   const hosted = path.match(/^\/models\/([^/]+\/[^/]+)\/?$/), stash = path.match(/^\/local\/([^/]+\/[^/]+)\/?$/);
-  if (hosted || stash) return modelPage(request, url, env, ctx, hosted ? decodeURIComponent(hosted[1]) : null);
+  if (hosted || stash) return modelPage(request, url, env, ctx, decodeURIComponent((hosted || stash)[1]), !!stash);
+  const og = path.match(/^\/og\/(models|local)\/([^/]+\/[^/]+)\.png$/);
+  if (og) return modelBanner(url, env, ctx, decodeURIComponent(og[2]), og[1] === 'local');
   const docs = env.DOCS_HOST;
   if (docs && host === docs) {
     if (url.pathname === '/' || /^\/docs\/?$/.test(url.pathname)) return env.ASSETS.fetch(new Request(new URL('/docs', url), request));
@@ -105,28 +113,91 @@ async function pages(request, url, env, ctx) {
   return env.ASSETS.fetch(request);
 }
 
-// Serves the detail page with the model's own title and summary filled in, so links to it preview properly.
-async function modelPage(request, url, env, ctx, id) {
-  const page = await env.ASSETS.fetch(new Request(new URL('/model', url), request));
-  if (!id || !page.ok) return page;
-  let m = null, known = false;
+// Finds one model on either shelf. known is false when the list itself would not load.
+async function findModel(url, env, ctx, id, local) {
   try {
-    const res = await listModels(new URL('/api/models', url), env, ctx);
-    if (res.ok) { known = true; m = (await res.json()).models.find(x => x.id === id) || null; }
-  } catch {}
-  if (!m) return known ? new Response(page.body, { status: 404, headers: page.headers }) : page;
-  const title = `${m.name} by ${m.maker} | Velour`;
-  const label = m.uncut ? 'Tested uncut. ' : '';
-  const about = (label + (m.description || `${m.name} on Velour.`)).slice(0, 200);
-  const here = `https://${env.ROOT_HOST || url.host}${url.pathname}`;
+    const res = local ? await listLocal(new URL('/api/local', url), ctx) : await listModels(new URL('/api/models', url), env, ctx);
+    if (!res.ok) return { known: false, m: null };
+    return { known: true, m: (await res.json()).models.find(x => x.id === id) || null };
+  } catch { return { known: false, m: null }; }
+}
+
+const modelPath = id => id.split('/').map(encodeURIComponent).join('/');
+const modelLabel = m => m.uncut ? 'Uncut' : m.permissive ? 'Permissive' : m.moderated ? 'Moderated' : m.tested ? 'Guarded' : 'Untested';
+const short = n => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 || n % 1e6 === 0 ? 0 : 1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'K' : String(n);
+
+// Serves the detail page with the model's own title, summary and banner filled in, so links to it preview properly.
+async function modelPage(request, url, env, ctx, id, local) {
+  const page = await env.ASSETS.fetch(new Request(new URL('/model', url), request));
+  if (!page.ok) return page;
+  const { known, m } = await findModel(url, env, ctx, id, local);
+  if (!m) return known && !local ? new Response(page.body, { status: 404, headers: page.headers }) : page;
+  const by = local ? m.author : m.maker;
+  const title = `${m.name} by ${by} | Velour`;
+  const about = (local
+    ? `${m.base ? 'An open model cut from ' + m.base : 'An open model'} by ${m.author}, with the guard rails taken out. Run it on your own machine.`
+    : (m.uncut ? 'Tested uncut. ' : '') + (m.description || `${m.name} on Velour.`)).slice(0, 200);
+  const origin = `https://${env.ROOT_HOST || url.host}`;
+  const here = origin + url.pathname;
+  const image = `${origin}/og/${local ? 'local' : 'models'}/${modelPath(m.id)}.png`;
   const set = (attr, value) => ({ element(e) { e.setAttribute(attr, value); } });
   return new HTMLRewriter()
     .on('title', { element(e) { e.setInnerContent(title); } })
     .on('meta[name="description"], meta[property="og:description"], meta[name="twitter:description"]', set('content', about))
     .on('meta[property="og:title"], meta[name="twitter:title"]', set('content', title))
     .on('meta[property="og:url"]', set('content', here))
+    .on('meta[property="og:image"], meta[name="twitter:image"]', set('content', image))
+    .on('meta[property="og:image:alt"]', set('content', `${m.name} by ${by} on Velour`))
     .on('link[rel="canonical"]', set('href', here))
     .transform(page);
+}
+
+/* ---------- share banners ---------- */
+
+let ogReady = null, ogBackdrop64 = null;
+function ogInit() {
+  if (!ogReady) {
+    ogReady = initWasm(resvgWasm).catch(err => { if (!/already initialized/i.test(String(err))) { ogReady = null; throw err; } });
+    const bytes = new Uint8Array(ogBackdrop);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    ogBackdrop64 = btoa(bin);
+  }
+  return ogReady;
+}
+
+// GET /og/models/<maker>/<model>.png and /og/local/<maker>/<model>.png: the banner a link to that model shows.
+async function modelBanner(url, env, ctx, id, local) {
+  const cache = caches.default;
+  const key = new Request(url.origin + url.pathname + '?v=1');
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  const { m } = await findModel(url, env, ctx, id, local);
+  if (!m) return Response.redirect(new URL('/assets/og.jpg', url).href, 302);
+  const price = v => v == null ? 'n/a' : '$' + (v >= 10 ? v.toFixed(0) : String(+v.toFixed(3)));
+  const card = local ? {
+    eyebrow: `${m.author} · runs on your machine`,
+    title: m.name,
+    badge: m.gguf && (m.kind === 'text' || m.kind === 'vision') ? 'Ready to run' : m.gguf ? 'GGUF' : 'Weights',
+    on: m.gguf && (m.kind === 'text' || m.kind === 'vision'),
+    cells: [['Size', m.size || 'n/a'], ['Pulls', short(m.downloads)], ['Type', m.kind]],
+  } : {
+    eyebrow: m.maker,
+    title: m.name,
+    badge: modelLabel(m),
+    on: m.uncut,
+    cells: [
+      ['In per 1M', m.free ? 'Free' : price(m.priceIn)], ['Out per 1M', m.free ? 'Free' : price(m.priceOut)],
+      ['Context', m.context ? short(m.context) : 'n/a'], ['Output', m.outputs.join(' + ')],
+    ],
+  };
+  await ogInit();
+  const png = new Resvg(modelSvg(ogBackdrop64, card), {
+    font: { fontBuffers: [new Uint8Array(fontSans), new Uint8Array(fontMono)], loadSystemFonts: false, defaultFontFamily: 'Geist' },
+  }).render().asPng();
+  const out = new Response(png, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' } });
+  ctx.waitUntil(cache.put(key, out.clone()));
+  return out;
 }
 
 function json(body, status = 200, headers = {}) {
