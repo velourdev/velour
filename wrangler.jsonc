@@ -27,10 +27,10 @@
   ],
   "vars": {
     "ROOT_HOST": "velour.sh",
-    "APP_HOST": "beta.velour.sh",
+    "OLD_HOST": "beta.velour.sh",
     "API_HOST": "api.velour.sh",
     "DOCS_HOST": "docs.velour.sh",
-    "WAITLIST_CAP": "100",
+    "FREE_CREDIT_WALLETS": "100",
     "FREE_CREDIT_USD": "1",
     "GUEST_MESSAGES": "10",
     "GUEST_IP_DAILY": "40"

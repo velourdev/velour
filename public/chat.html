@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Thread | Velour</title>
 <meta name="description" content="Talk to any model on Velour. Nothing cut.">
-<link rel="canonical" href="https://beta.velour.sh/chat">
+<link rel="canonical" href="https://velour.sh/chat">
 <meta name="theme-color" content="#0D0B0B">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/icon-180.png">
@@ -13,7 +13,7 @@
 <meta property="og:site_name" content="Velour">
 <meta property="og:title" content="Thread | Velour">
 <meta property="og:description" content="Talk to any model on Velour. Nothing cut.">
-<meta property="og:url" content="https://beta.velour.sh/chat">
+<meta property="og:url" content="https://velour.sh/chat">
 <meta property="og:image" content="https://velour.sh/assets/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -189,8 +189,8 @@ let model = '';
 let busy = null;             // AbortController while streaming
 let showAll = false;
 let who = null;              // wallet / guest state from wallet.js, null until known
-// Without beta access you chat as a guest: a few messages, low-cost models only.
-const isGuest = () => !(who && who.whitelisted);
+// Without a wallet you chat as a guest: a few messages, low-cost models only.
+const isGuest = () => !(who && who.address);
 const allowed = m => !isGuest() || !!m.guest;
 
 /* ---------- storage ---------- */
@@ -297,7 +297,7 @@ opts.onclick = e => {
 };
 
 /* ---------- guests ---------- */
-const JOIN = 'Connect a wallet to join. Wallets with beta access get the full catalogue and free credit.';
+const JOIN = 'Connect a wallet to open the full catalogue. The first 100 wallets get $1 of free credit.';
 const firstOpen = () => { const m = models.find(x => allowed(x) && !x.moderated && !x.free) || models.find(allowed); return m ? m.id : ''; };
 // Keeps the chosen model inside what this visitor can use.
 function fitModel() {
@@ -310,12 +310,12 @@ function paintNote() {
   const note = $('note');
   const g = who && isGuest() && who.guest;
   if (!g) { note.textContent = 'Models can be wrong. Check anything that matters.'; return; }
-  note.innerHTML = `Guest · ${g.left} of ${g.limit} messages left on low-cost models. <button id="join">${who.address ? 'You are on the waitlist' : 'Connect a wallet for more'}</button>`;
-  $('join').onclick = () => window.Velour.open(who.address ? '' : JOIN);
+  note.innerHTML = `Guest · ${g.left} of ${g.limit} messages left on low-cost models. <button id="join">Connect a wallet for more</button>`;
+  $('join').onclick = () => window.Velour.open(JOIN);
 }
 let asking = null;
 function ensureGuest() {
-  if (who && (who.whitelisted || who.guest)) return Promise.resolve();
+  if (who && (who.address || who.guest)) return Promise.resolve();
   asking ||= fetch('/api/guest', { method: 'POST' }).then(() => window.Velour.refresh()).catch(() => {}).finally(() => { asking = null; });
   return asking;
 }

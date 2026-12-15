@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Keys | Velour</title>
 <meta name="description" content="Access keys for the Velour API and MCP server. Use any model from your own tools and agents.">
-<link rel="canonical" href="https://beta.velour.sh/keys">
+<link rel="canonical" href="https://velour.sh/keys">
 <meta name="theme-color" content="#0D0B0B">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/icon-180.png">
@@ -13,7 +13,7 @@
 <meta property="og:site_name" content="Velour">
 <meta property="og:title" content="Keys | Velour">
 <meta property="og:description" content="Access keys for the Velour API and MCP server. Use any model from your own tools and agents.">
-<meta property="og:url" content="https://beta.velour.sh/keys">
+<meta property="og:url" content="https://velour.sh/keys">
 <meta property="og:image" content="https://velour.sh/assets/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -149,11 +149,6 @@ function paint(me) {
   if (!me || !me.address) {
     gate.hidden = false; form.hidden = true; rows.hidden = true; $('reveal').hidden = true;
     gate.innerHTML = 'Connect your wallet to make a key. <a href="#" data-wallet style="text-decoration:underline">CONNECT WALLET</a>';
-    return;
-  }
-  if (!me.whitelisted) {
-    gate.hidden = false; form.hidden = true; rows.hidden = true;
-    gate.textContent = `You are No. ${me.position} on the waitlist. Keys open up once your wallet is in.`;
     return;
   }
   gate.hidden = true; form.hidden = false;

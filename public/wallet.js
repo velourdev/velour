@@ -62,7 +62,7 @@ async function connect(entry) {
     }
   }
 
-  status('Sign the message to join. It is free and sends no transaction.');
+  status('Sign the message to sign in. It is free and sends no transaction.');
   const { message, nonce, issuedAt } = await post('/api/auth/nonce', { address });
   const signature = await provider.request({ method: 'personal_sign', params: [toHex(message), address] });
   status('Checking…');
@@ -127,9 +127,8 @@ function paint() {
     html = `<div class="vw-head"><h2>Your wallet</h2><button class="vw-x" data-close aria-label="Close">×</button></div>
       <dl class="vw-body">
         <div class="vw-row"><dt>Address</dt><dd>${esc(short(me.address))}</dd></div>
-        <div class="vw-row"><dt>Waitlist</dt><dd>No. ${me.position}${me.whitelisted ? ' · beta access' : ' · waiting'}</dd></div>
-        ${me.whitelisted ? `<div class="vw-row"><dt>Free credit left</dt><dd>${usd(me.credit)}</dd></div>`
-          : me.guest ? `<div class="vw-row"><dt>Guest messages left</dt><dd>${me.guest.left} of ${me.guest.limit}</dd></div>` : ''}
+        <div class="vw-row"><dt>Member</dt><dd>No. ${me.position}</dd></div>
+        <div class="vw-row"><dt>Credit left</dt><dd>${usd(me.credit)}</dd></div>
       </dl>
       <div class="vw-foot"><button class="vw-btn" data-logout>DISCONNECT</button><button class="vw-btn go" data-close>DONE</button></div>`;
   } else {

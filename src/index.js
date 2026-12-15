@@ -25,6 +25,11 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
 
+    // The old beta address now points at the main site.
+    if (env.OLD_HOST && url.hostname === env.OLD_HOST && env.ROOT_HOST) {
+      return Response.redirect(`https://${env.ROOT_HOST}${path}${url.search}`, 301);
+    }
+
     if (path === '/v1' || path.startsWith('/v1/')) {
       try { return await api(request, url, env, ctx); }
       catch (err) { console.error(err); return apiError('Something went wrong on our side.', 500, 'server_error'); }
@@ -34,7 +39,7 @@ export default {
     try {
       if (path === '/api/models' && request.method === 'GET') return await listModels(url, env, ctx);
       if (path === '/api/local' && request.method === 'GET') return await listLocal(url, ctx);
-      if (path === '/api/waitlist' && request.method === 'GET') return await waitlist(env);
+      if (path === '/api/stats' && request.method === 'GET') return await stats(env);
       if (path === '/api/me' && request.method === 'GET') return await me(request, env);
       if (path === '/api/keys' && request.method === 'GET') return await listKeys(request, env);
 
@@ -58,7 +63,7 @@ export default {
 
 /* ---------- pages ---------- */
 
-// The root domain shows the coming-soon page; the app lives on the beta host.
+// The app lives on the root domain; the docs have their own host.
 function pages(request, url, env) {
   const host = url.hostname;
   const root = env.ROOT_HOST;
@@ -68,15 +73,9 @@ function pages(request, url, env) {
   const docs = env.DOCS_HOST;
   if (docs && host === docs) {
     if (url.pathname === '/' || /^\/docs\/?$/.test(url.pathname)) return env.ASSETS.fetch(new Request(new URL('/docs', url), request));
-    if (/^\/(models|chat|local|keys)\/?$/.test(url.pathname)) return Response.redirect(`https://${env.APP_HOST}${url.pathname}${url.search}`, 302);
+    if (root && /^\/(models|chat|local|keys)\/?$/.test(url.pathname)) return Response.redirect(`https://${root}${url.pathname}${url.search}`, 302);
   } else if (docs && root && (host === root || host.endsWith('.' + root)) && /^\/docs\/?$/.test(url.pathname)) {
     return Response.redirect(`https://${docs}/`, 302);
-  }
-  if (root && (host === root || host === 'www.' + root)) {
-    if (url.pathname === '/') return env.ASSETS.fetch(new Request(new URL('/soon', url), request));
-    if (/^\/(models|chat|local|keys)\/?$/.test(url.pathname)) {
-      return Response.redirect(`https://${env.APP_HOST}${url.pathname}${url.search}`, 302);
-    }
   }
   return env.ASSETS.fetch(request);
 }
@@ -177,12 +176,12 @@ async function authVerify(request, url, env) {
   try { ok = await verifyMessage({ address, message: signInMessage(url.host, address, nonce, issuedAt), signature }); } catch {}
   if (!ok) return json({ error: 'The signature did not match this wallet.' }, 401);
 
-  // First come, first served: the insert assigns the next position and decides the whitelist in one statement.
-  const cap = Number(env.WAITLIST_CAP) || 0;
+  // Every wallet gets in. The first ones also get free credit: the insert numbers the wallet and decides that in one statement.
+  const cap = Number(env.FREE_CREDIT_WALLETS) || 0;
   const credit = Math.round((Number(env.FREE_CREDIT_USD) || 0) * 1e6);
   await env.DB.prepare(
     `INSERT INTO wallets (address, position, whitelisted, credit_micro, created_at)
-     SELECT ?1, COUNT(*) + 1, CASE WHEN COUNT(*) < ?2 THEN 1 ELSE 0 END, CASE WHEN COUNT(*) < ?2 THEN ?3 ELSE 0 END, ?4
+     SELECT ?1, COUNT(*) + 1, 1, CASE WHEN COUNT(*) < ?2 THEN ?3 ELSE 0 END, ?4
      FROM wallets WHERE true
      ON CONFLICT(address) DO NOTHING`
   ).bind(address, cap, credit, now()).run();
@@ -193,12 +192,11 @@ async function authVerify(request, url, env) {
 }
 
 async function profile(env, address) {
-  const row = await env.DB.prepare('SELECT position, whitelisted, credit_micro, spent_micro FROM wallets WHERE address = ?1').bind(address).first();
+  const row = await env.DB.prepare('SELECT position, credit_micro, spent_micro FROM wallets WHERE address = ?1').bind(address).first();
   if (!row) return { address: null };
   return {
     address,
     position: row.position,
-    whitelisted: !!row.whitelisted,
     credit: row.credit_micro / 1e6,
     spent: row.spent_micro / 1e6,
   };
@@ -207,17 +205,17 @@ async function profile(env, address) {
 async function me(request, env) {
   const address = await session(request, env);
   const who = address ? await profile(env, address) : { address: null };
-  // Anyone without beta access chats on the guest allowance.
-  if (!who.whitelisted) who.guest = await guestProfile(env, await guestId(request, env));
+  // Anyone without a wallet chats on the guest allowance.
+  if (!who.address) who.guest = await guestProfile(env, await guestId(request, env));
   return json(who);
 }
 
-async function waitlist(env) {
-  const cap = Number(env.WAITLIST_CAP) || 0;
+async function stats(env) {
+  const cap = Number(env.FREE_CREDIT_WALLETS) || 0;
   const row = await env.DB.prepare('SELECT (SELECT COUNT(*) FROM wallets) AS n, (SELECT COUNT(*) FROM guests) AS g').first();
-  const total = row ? row.n : 0;
+  const wallets = row ? row.n : 0;
   const guests = row ? row.g : 0;
-  return json({ cap, taken: Math.min(total, cap), total, guests, users: total + guests, credit: Number(env.FREE_CREDIT_USD) || 0 });
+  return json({ users: wallets + guests, wallets, guests, credit: Number(env.FREE_CREDIT_USD) || 0, creditLeft: Math.max(0, cap - wallets) });
 }
 
 /* ---------- guests ---------- */
@@ -421,11 +419,11 @@ async function chat(request, url, env, ctx) {
     return json({ error: 'Inference is not configured yet.' }, 503);
   }
 
-  // A whitelisted wallet spends its credit. Everyone else is a guest with a few messages on low-cost models.
+  // A wallet spends its credit. Everyone else is a guest with a few messages on low-cost models.
   const address = await session(request, env);
   const who = address ? await profile(env, address) : { address: null };
-  const guest = who.whitelisted ? null : await guestId(request, env);
-  if (!who.whitelisted && !(guest && await guestProfile(env, guest))) {
+  const guest = who.address ? null : await guestId(request, env);
+  if (!who.address && !(guest && await guestProfile(env, guest))) {
     return json({ error: 'Connect your wallet to start a thread.', code: 'auth' }, 401);
   }
 
@@ -463,9 +461,7 @@ async function chat(request, url, env, ctx) {
     }
     spend = await guestSpend(request, env, guest);
     if (spend.refused) {
-      const waiting = who.address
-        ? `You have used your guest messages. You are No. ${who.position} on the waitlist; more spots open soon.`
-        : spend.refused === 'ip'
+      const waiting = spend.refused === 'ip'
           ? 'Guest chat is at its limit for today. Connect a wallet to keep going.'
           : `You have used your ${guestLimit(env)} guest messages. Connect a wallet to keep going.`;
       return json({ error: waiting, code: 'guest_limit' }, 403);
@@ -602,7 +598,7 @@ async function createKey(request, env) {
   const address = await session(request, env);
   if (!address) return json({ error: 'Connect your wallet first.', code: 'auth' }, 401);
   const who = await profile(env, address);
-  if (!who.whitelisted) return json({ error: 'Keys open up once your wallet is off the waitlist.', code: 'waitlist' }, 403);
+  if (!who.address) return json({ error: 'Connect your wallet first.', code: 'auth' }, 401);
   let body = {};
   try { body = await request.json(); } catch {}
   const name = (typeof body.name === 'string' ? body.name : '').replace(/[^\w .\-]/g, '').trim().slice(0, 40) || 'Key';
@@ -663,7 +659,7 @@ async function api(request, url, env, ctx) {
 
   if (path === '/v1/account' && request.method === 'GET') {
     const who = await profile(env, address);
-    return apiJson({ address: who.address, position: who.position, whitelisted: who.whitelisted, credit: who.credit, spent: who.spent });
+    return apiJson({ address: who.address, position: who.position, credit: who.credit, spent: who.spent });
   }
   if (path === '/v1/chat/completions' && request.method === 'POST') return await apiChat(request, env, address);
   return apiError('Not found.', 404, 'not_found');
@@ -672,7 +668,7 @@ async function api(request, url, env, ctx) {
 async function apiChat(request, env, address) {
   if (!env.UPSTREAM_URL || !env.UPSTREAM_API_KEY) return apiError('Inference is unavailable right now.', 503, 'unavailable');
   const who = await profile(env, address);
-  if (!who.address || !who.whitelisted) return apiError('This wallet is still on the waitlist.', 403, 'waitlist');
+  if (!who.address) return apiError('Missing or invalid access key.', 401, 'invalid_key');
 
   let body;
   try { body = await request.json(); } catch { return apiError('Invalid JSON body.', 400, 'bad_request'); }
