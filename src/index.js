@@ -1,5 +1,6 @@
 // Velour worker. Static pages are served from ./public; this handles /api/* and host routing.
 import { verifyMessage, isAddress, getAddress } from 'viem';
+import { earnTick, earnView, earnClaim, earnReport } from './earn.js';
 
 const MODELS_TTL = 600;          // seconds
 const LOCAL_TTL = 1800;          // seconds
@@ -39,6 +40,8 @@ export default {
     try {
       if (path === '/api/models' && request.method === 'GET') return await listModels(url, env, ctx);
       if (path === '/api/local' && request.method === 'GET') return await listLocal(url, ctx);
+      if (path.startsWith('/api/admin/')) return await admin(request, path, env);
+      if (path === '/api/earn' && request.method === 'GET') return json(await earnView(env, url, await session(request, env)));
       if (path === '/api/stats' && request.method === 'GET') return await stats(env);
       if (path === '/api/me' && request.method === 'GET') return await me(request, env);
       if (path === '/api/keys' && request.method === 'GET') return await listKeys(request, env);
@@ -52,12 +55,18 @@ export default {
         if (path === '/api/chat') return await chat(request, url, env, ctx);
         if (path === '/api/keys') return await createKey(request, env);
         if (path === '/api/keys/revoke') return await revokeKey(request, env);
+        if (path === '/api/earn/claim') return await claimEarned(request, env);
       }
       return json({ error: 'Not found' }, 404);
     } catch (err) {
       console.error(err);
       return json({ error: 'Something went wrong on our side.' }, 500);
     }
+  },
+
+  // Every few minutes: follow the token's transfers, take the daily snapshot, lapse old credit.
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(earnTick(env).then(r => { if (r && (r.snapshot || r.error)) console.log('earn', JSON.stringify(r)); }, err => console.error('earn', err)));
   },
 };
 
@@ -73,7 +82,7 @@ function pages(request, url, env) {
   const docs = env.DOCS_HOST;
   if (docs && host === docs) {
     if (url.pathname === '/' || /^\/docs\/?$/.test(url.pathname)) return env.ASSETS.fetch(new Request(new URL('/docs', url), request));
-    if (root && /^\/(models|chat|local|keys)\/?$/.test(url.pathname)) return Response.redirect(`https://${root}${url.pathname}${url.search}`, 302);
+    if (root && /^\/(models|chat|local|earn|keys)\/?$/.test(url.pathname)) return Response.redirect(`https://${root}${url.pathname}${url.search}`, 302);
   } else if (docs && root && (host === root || host.endsWith('.' + root)) && /^\/docs\/?$/.test(url.pathname)) {
     return Response.redirect(`https://${docs}/`, 302);
   }
@@ -310,6 +319,33 @@ async function listModels(url, env, ctx) {
   const out = json({ models, updated: Date.now() }, 200, { 'cache-control': `public, max-age=${MODELS_TTL}` });
   ctx.waitUntil(cache.put(key, out.clone()));
   return out;
+}
+
+/* ---------- earn ---------- */
+
+async function claimEarned(request, env) {
+  const address = await session(request, env);
+  if (!address) return json({ error: 'Connect your wallet first.', code: 'auth' }, 401);
+  const { status, body } = await earnClaim(env, address);
+  if (status === 200) Object.assign(body, await profile(env, address));
+  return json(body, status);
+}
+
+// Operator endpoints. Off unless ADMIN_SECRET is set; the secret goes in the Authorization header.
+async function admin(request, path, env) {
+  const given = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!env.ADMIN_SECRET || !given || !equal(await sha256(given), await sha256(env.ADMIN_SECRET))) return json({ error: 'Not found' }, 404);
+  if (request.method !== 'POST') return json({ error: 'Not found' }, 404);
+  if (path === '/api/admin/earn/run') return json(await earnTick(env));
+  if (path === '/api/admin/earn/report') {
+    let body = {};
+    try { body = await request.json(); } catch {}
+    const revenue = Number(body.revenue ?? 0), fees = Number(body.fees ?? 0);
+    const ok = n => n >= 0 && n <= 1e7;
+    if (!ok(revenue) || !ok(fees)) return json({ error: 'Send {"revenue": dollars, "fees": dollars}.' }, 400);
+    return json(await earnReport(env, { revenue, fees, reset: body.reset === true }));
+  }
+  return json({ error: 'Not found' }, 404);
 }
 
 /* ---------- GET /api/local ---------- */

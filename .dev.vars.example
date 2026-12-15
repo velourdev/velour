@@ -2,3 +2,5 @@
 UPSTREAM_URL=
 UPSTREAM_API_KEY=
 SESSION_SECRET=
+# Optional: turns on the operator endpoints under /api/admin.
+ADMIN_SECRET=

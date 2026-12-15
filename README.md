@@ -46,6 +46,7 @@ npm run dev
 | Path | Contents |
 |---|---|
 | `src/index.js` | Worker: routing, wallet sign-in, guests, model list, chat, API |
+| `src/earn.js` | Hold to earn: holder ledger, daily snapshot, claims |
 | `public/` | Pages, styles and the WebGL hero |
 | `migrations/` | Database schema |
 

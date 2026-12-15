@@ -33,6 +33,16 @@
     "FREE_CREDIT_WALLETS": "100",
     "FREE_CREDIT_USD": "1",
     "GUEST_MESSAGES": "10",
-    "GUEST_IP_DAILY": "40"
-  }
+    "GUEST_IP_DAILY": "40",
+    "TOKEN_SYMBOL": "VELOUR",
+    "TOKEN_RPC": "https://rpc.mainnet.chain.robinhood.com/",
+    "TOKEN_ADDRESS": "",
+    "TOKEN_START_BLOCK": "",
+    "TOKEN_EXCLUDE": "",
+    "EARN_MIN_TOKENS": "1000",
+    "EARN_REVENUE_SHARE": "0.5",
+    "EARN_FEE_SHARE": "0.1",
+    "EARN_EXPIRY_DAYS": "30"
+  },
+  "triggers": { "crons": ["*/5 * * * *"] }
 }
