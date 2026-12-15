@@ -5,7 +5,7 @@
 <h1 align="center">Velour</h1>
 
 <p align="center">
-  The marketplace for uncensored AI models.<br>
+  The first uncensored AI model marketplace on Robinhood Chain.<br>
   Try them, compare them, run them through one API. Nothing cut.
 </p>
 
