@@ -421,7 +421,7 @@ async function listModels(url, env, ctx) {
   if (!env.UPSTREAM_URL) return json({ error: 'The model list is not configured yet.' }, 503);
   const cache = caches.default;
   const lite = url.searchParams.get('lite') === '1';
-  const key = new Request(url.origin + '/api/models?v=7' + (lite ? '&lite=1' : ''));
+  const key = new Request(url.origin + '/api/models?v=9' + (lite ? '&lite=1' : ''));
   const hit = await cache.match(key);
   if (hit) return hit;
 
@@ -471,7 +471,7 @@ async function buyCredit(request, url, env) {
   return json(r.body, r.status, r.headers);
 }
 
-// Finds the model and sets its highest possible cost aside. Returns { error, status } or { id, maxTokens }; id is null when it is free.
+// Finds the model and sets its highest possible cost aside. Returns { error, status } or { id, maxTokens, route }; id is null when it is free.
 async function reserve(url, env, ctx, who, model, messages, maxTokens) {
   const { known, m } = await findModel(url, env, ctx, model, false);
   if (!known) return { status: 502, error: 'The model list is unavailable right now.' };
@@ -479,9 +479,12 @@ async function reserve(url, env, ctx, who, model, messages, maxTokens) {
   const q = quote(m, messages, maxTokens, Math.round(who.credit * 1e6));
   const short = { status: 402, error: who.credit <= 0 ? 'Your credit is used up. Free models still work.' : 'Not enough credit for this model. Pick a cheaper one or a free one.' };
   if (!q) return short;
-  if (!q.hold) return { id: null, maxTokens: q.maxTokens };
+  // Hosts charge different prices for one model. Only use those at or below the price we list.
+  const base = v => +((v / (1 + markup(env))) * 1.001 + 0.0001).toFixed(6);
+  const route = m.priceIn != null && m.priceOut != null ? { provider: { max_price: { prompt: base(m.priceIn), completion: base(m.priceOut) } } } : {};
+  if (!q.hold) return { id: null, maxTokens: q.maxTokens, route };
   const id = await placeHold(env, who.address, q.hold);
-  return id ? { id, maxTokens: q.maxTokens } : short;
+  return id ? { id, maxTokens: q.maxTokens, route } : short;
 }
 
 /* ---------- earn ---------- */
@@ -616,7 +619,7 @@ function slim(m, host, up = 0) {
     priceOut,
     priceRequest: Math.max(0, Number(pricing.request) || 0) * (1 + up),
     free: priceIn === 0 && priceOut === 0 && !(Number(pricing.request) > 0),
-    guest: priceIn != null && priceOut != null && priceIn <= GUEST_MAX_IN && priceOut <= GUEST_MAX_OUT &&
+    guest: priceIn != null && priceOut != null && perMillion(pricing.prompt, 0) <= GUEST_MAX_IN && perMillion(pricing.completion, 0) <= GUEST_MAX_OUT &&
       Array.isArray(arch.output_modalities) && arch.output_modalities.length === 1 && arch.output_modalities[0] === 'text',
   };
 }
@@ -688,7 +691,7 @@ async function chat(request, url, env, ctx) {
       authorization: `Bearer ${env.UPSTREAM_API_KEY}`,
       'content-type': 'application/json',
     },
-    body: JSON.stringify({ model, messages, stream: true, max_tokens: held.maxTokens, usage: { include: true } }),
+    body: JSON.stringify({ model, messages, stream: true, max_tokens: held.maxTokens, usage: { include: true }, ...held.route }),
   }); } catch (err) { await release(); if (guest) await guestRefund(env, guest, spend); throw err; }
 
   if (!upstream.ok || !upstream.body) {
@@ -929,7 +932,7 @@ async function apiChat(request, url, env, ctx, address) {
   const max_tokens = Number.isFinite(wanted) ? Math.min(MAX_OUTPUT_TOKENS, Math.max(1, Math.round(wanted))) : 1024;
   const held = await reserve(url, env, ctx, who, model, messages, max_tokens);
   if (held.error) return apiError(held.error, held.status, held.status === 402 ? 'no_credit' : held.status === 400 ? 'bad_model' : 'unavailable');
-  const out = { model, messages, max_tokens: held.maxTokens, stream: true, usage: { include: true } };
+  const out = { model, messages, max_tokens: held.maxTokens, stream: true, usage: { include: true }, ...held.route };
   if (typeof body.temperature === 'number' && body.temperature >= 0 && body.temperature <= 2) out.temperature = body.temperature;
 
   // Runs to the end even if the caller hangs up, so the reply is always paid for.

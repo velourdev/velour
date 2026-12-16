@@ -118,7 +118,7 @@ td:first-child{white-space:nowrap}
 <p>Sign-in is by wallet on Robinhood Chain (chain id <code>4663</code>). Any browser wallet works, for example Rainbow or MetaMask. You sign a plain message to prove the wallet is yours. Nothing is sent on chain and nothing is charged.</p>
 <p>Every wallet gets the full catalogue and access keys. Wallets are numbered in the order they join, and the first 100 also get $1 of free inference each. Wallets after that start with no credit and can use the free models.</p>
 <p>Smart contract wallets are not supported for sign-in yet.</p></section><section id="credit"><h2>Credit and pricing</h2>
-<p>Each model lists a price per 1M tokens, one for what you send and one for what it writes. A reply costs what the model charged for it, and that amount comes off your credit when the reply finishes.</p>
+<p>Each model lists a price per 1M tokens, one for what you send and one for what it writes. These are the prices Velour pays, with no markup. While a reply is being written, the most it could cost is set aside from your credit. When it ends you pay for what was used and the rest comes back, usually at once. A reply you stop partway costs only what was written, and that can take a few minutes to settle.</p>
 <ul>
 <li>Models whose id ends in <code>:free</code> cost nothing and keep working when your credit is at zero.</li>
 <li>The chat, the API and the MCP server all spend the same credit.</li>
