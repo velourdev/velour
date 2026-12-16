@@ -86,13 +86,13 @@ td:first-child{white-space:nowrap}
 </header>
 
 <div class="wrap">
-  <aside class="side" id="side" aria-label="Sections"><div class="grp"><span class="mono dim">Start</span><a href="#overview">Overview</a><a href="#quickstart">Quickstart</a></div><div class="grp"><span class="mono dim">Accounts</span><a href="#guests">Guests</a><a href="#wallets">Wallets</a><a href="#credit">Credit and pricing</a><a href="#keys">Access keys</a></div><div class="grp"><span class="mono dim">Token</span><a href="#earn">Earn</a></div><div class="grp"><span class="mono dim">Local</span><a href="#local">Local library</a></div><div class="grp"><span class="mono dim">API</span><a href="#api">API basics</a><a href="#api-models">List models</a><a href="#api-account">Account</a><a href="#api-chat">Chat completions</a><a href="#errors">Errors</a></div><div class="grp"><span class="mono dim">MCP</span><a href="#mcp">MCP server</a><a href="#mcp-hosted">Connect the hosted server</a><a href="#mcp-local">Run it locally</a><a href="#mcp-tools">Tool reference</a></div><div class="grp"><span class="mono dim">More</span><a href="#help">Help</a></div></aside>
+  <aside class="side" id="side" aria-label="Sections"><div class="grp"><span class="mono dim">Start</span><a href="#overview">Overview</a><a href="#quickstart">Quickstart</a></div><div class="grp"><span class="mono dim">Accounts</span><a href="#guests">Guests</a><a href="#wallets">Wallets</a><a href="#credit">Credit and pricing</a><a href="#addresses">Official addresses</a><a href="#keys">Access keys</a></div><div class="grp"><span class="mono dim">Token</span><a href="#token">$VELOUR</a><a href="#earn">Earn</a></div><div class="grp"><span class="mono dim">Local</span><a href="#local">Local library</a></div><div class="grp"><span class="mono dim">API</span><a href="#api">API basics</a><a href="#api-models">List models</a><a href="#api-account">Account</a><a href="#api-topup">Top up</a><a href="#api-chat">Chat completions</a><a href="#errors">Errors</a></div><div class="grp"><span class="mono dim">MCP</span><a href="#mcp">MCP server</a><a href="#mcp-hosted">Connect the hosted server</a><a href="#mcp-local">Run it locally</a><a href="#mcp-tools">Tool reference</a></div><div class="grp"><span class="mono dim">More</span><a href="#help">Help</a></div></aside>
   <main>
     <div class="head">
       <h1>Docs</h1>
       <p>Everything you need to use Velour: the chat, the API and the MCP server.</p>
     </div>
-    <div class="jump"><select id="jump" aria-label="Jump to section"><option value="overview">Overview</option><option value="quickstart">Quickstart</option><option value="guests">Guests</option><option value="wallets">Wallets</option><option value="credit">Credit and pricing</option><option value="keys">Access keys</option><option value="earn">Earn</option><option value="local">Local library</option><option value="api">API basics</option><option value="api-models">List models</option><option value="api-account">Account</option><option value="api-chat">Chat completions</option><option value="errors">Errors</option><option value="mcp">MCP server</option><option value="mcp-hosted">Connect the hosted server</option><option value="mcp-local">Run it locally</option><option value="mcp-tools">Tool reference</option><option value="help">Help</option></select></div>
+    <div class="jump"><select id="jump" aria-label="Jump to section"><option value="overview">Overview</option><option value="quickstart">Quickstart</option><option value="guests">Guests</option><option value="wallets">Wallets</option><option value="credit">Credit and pricing</option><option value="addresses">Official addresses</option><option value="keys">Access keys</option><option value="token">$VELOUR</option><option value="earn">Earn</option><option value="local">Local library</option><option value="api">API basics</option><option value="api-models">List models</option><option value="api-account">Account</option><option value="api-topup">Top up</option><option value="api-chat">Chat completions</option><option value="errors">Errors</option><option value="mcp">MCP server</option><option value="mcp-hosted">Connect the hosted server</option><option value="mcp-local">Run it locally</option><option value="mcp-tools">Tool reference</option><option value="help">Help</option></select></div>
     <section id="overview"><h2>Overview</h2>
 <p>Velour is the first uncensored AI model marketplace on Robinhood Chain. One account reaches every model on it, in three ways:</p>
 <ul>
@@ -125,7 +125,10 @@ td:first-child{white-space:nowrap}
 <li>Every API reply reports its own cost in <code>usage.cost</code>, in US dollars.</li>
 </ul>
 <p>To add credit, open your wallet from the top of any page and press ADD CREDIT. You pay in USDG on Robinhood Chain, from $1 to $500 at a time, and 1 USDG is $1 of credit. You sign one message and need no ETH: Velour sends the transfer and pays the gas. Credit is spent on Velour and cannot be withdrawn.</p>
-<p>Agents can do the same with an access key. <code>POST https://api.velour.sh/v1/topup</code> with <code>{"amount": 5}</code> answers <code>402</code> with what to sign, following x402 version 2. Send it again with the signed payment in the <code>PAYMENT-SIGNATURE</code> header, paying from the wallet the key belongs to.</p></section><section id="keys"><h2>Access keys</h2>
+<p>Agents can do the same with an access key. See <a href="#api-topup">Top up</a>.</p></section><section id="addresses"><h2>Official addresses</h2>
+<p>All on Robinhood Chain. When you add credit, check that the message you sign pays the treasury.</p>
+<div class="tw"><table><thead><tr><th>Name</th><th>Address</th></tr></thead><tbody><tr><td>Treasury</td><td>Receives every top-up. It is a Safe that needs two signatures to move funds.<br><a href="https://robinhoodchain.blockscout.com/address/0x8Da745DFa9726040983D2CeBCC4dF51cB91857dc" rel="noopener" target="_blank"><code style="white-space:normal;word-break:break-all">0x8Da745DFa9726040983D2CeBCC4dF51cB91857dc</code></a></td></tr><tr><td>Settler</td><td>Sends your signed top-up and pays the gas. It cannot change the amount or where it goes.<br><a href="https://robinhoodchain.blockscout.com/address/0x81642ce9Cf2cc753e0312522C12B1F6958ae2a1d" rel="noopener" target="_blank"><code style="white-space:normal;word-break:break-all">0x81642ce9Cf2cc753e0312522C12B1F6958ae2a1d</code></a></td></tr><tr><td>USDG</td><td>The only token taken for credit.<br><a href="https://robinhoodchain.blockscout.com/address/0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168" rel="noopener" target="_blank"><code style="white-space:normal;word-break:break-all">0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168</code></a></td></tr></tbody></table></div>
+<p><b>Do not send funds to these addresses yourself.</b> Only top-ups made through ADD CREDIT or the API are credited. The $VELOUR contract address will be posted on the <a href="/token">$VELOUR page</a> first.</p></section><section id="keys"><h2>Access keys</h2>
 <p>A key lets your code or agent act as your wallet. Make and revoke keys on the <a href="/keys">Keys</a> page.</p>
 <ul>
 <li>A key looks like <code>vl_</code> followed by 48 characters.</li>
@@ -134,7 +137,11 @@ td:first-child{white-space:nowrap}
 <li>Revoking a key stops it at once.</li>
 </ul>
 <p>Send it as a bearer token:</p>
-<div class="code"><pre id="c3">Authorization: Bearer YOUR_KEY</pre><button type="button" data-copy="c3">COPY</button></div></section><section id="earn"><h2>Earn</h2>
+<div class="code"><pre id="c3">Authorization: Bearer YOUR_KEY</pre><button type="button" data-copy="c3">COPY</button></div></section><section id="token"><h2>$VELOUR</h2>
+<p>$VELOUR is the utility token of Velour, launching on Robinhood Chain. Holding it lets you claim Velour credit from the daily pool. You do not need it to use Velour: credit can also be bought with USDG.</p>
+<p>The token is not live yet. The contract address will be posted on the <a href="/token">$VELOUR page</a> first. Any address you see before then is not ours.</p>
+<div class="tw"><table><thead><tr><th>Item</th><th>Detail</th></tr></thead><tbody><tr><td>Network</td><td>Robinhood Chain, chain id 4663</td></tr><tr><td>Total supply</td><td>1,000,000,000, fixed</td></tr><tr><td>Launch</td><td>On Pons, with 100% of the supply in the trading pool. No presale and no tokens set aside for the team.</td></tr><tr><td>Liquidity</td><td>Locked for good</td></tr><tr><td>Trading fee</td><td>3% per trade to Velour, fixed at launch. Pons charges its own 1% launchpad fee on top and shares 70% of it with Velour.</td></tr></tbody></table></div></section><section id="earn"><h2>Earn</h2>
+<p>Earn opens after the token launches. The first shares come with the second daily snapshot, because a share needs two.</p>
 <p>Holders of $VELOUR earn Velour credit from a daily pool. There is nothing to stake and no contract to deposit into: the tokens stay in your wallet, and Velour reads balances from the chain. The <a href="/earn">Earn</a> page lists every eligible wallet and its share.</p>
 <div class="tw"><table><thead><tr><th>Rule</th><th>How it works</th></tr></thead><tbody><tr><td>Snapshot</td><td>Once a day at 00:00 UTC, within a few minutes</td></tr><tr><td>Eligible balance</td><td>The lower of your balance at the last two snapshots, so you earn on what you held for the whole day</td></tr><tr><td>Who counts</td><td>Normal wallets holding at least the minimum shown on the Earn page. Pools, contracts and the burn address are left out.</td></tr><tr><td>Pool</td><td>50% of platform revenue and 10% of the creator trading fees on $VELOUR, plus anything unclaimed from the day before</td></tr><tr><td>Share</td><td>The day's pool, split by eligible balance</td></tr><tr><td>Claim</td><td>Sign in with the wallet and press CLAIM before the next snapshot. It is a click, not a transaction, so it costs no gas.</td></tr><tr><td>Unclaimed shares</td><td>Roll into the next day's pool</td></tr><tr><td>Expiry</td><td>Claimed credit is spent before other credit. Whatever is left lapses 30 days after the claim.</td></tr></tbody></table></div>
 <p>Claimed credit is ordinary Velour credit. It works in the chat, the API and the MCP server. It cannot be transferred, sold or cashed out.</p>
@@ -146,7 +153,7 @@ td:first-child{white-space:nowrap}
 <p>Base address:</p>
 <div class="code"><pre id="c4">https://api.velour.sh</pre><button type="button" data-copy="c4">COPY</button></div>
 <p>Requests and replies are JSON. Every endpoint except <code>GET /v1/models</code> needs an access key. The API can be called from a browser on any site.</p>
-<div class="tw"><table><thead><tr><th>Endpoint</th><th>What it does</th><th>Key</th></tr></thead><tbody><tr><td><code>GET /v1/models</code></td><td>The catalogue</td><td>No</td></tr><tr><td><code>GET /v1/account</code></td><td>Credit left and spent</td><td>Yes</td></tr><tr><td><code>POST /v1/chat/completions</code></td><td>Send messages to a model</td><td>Yes</td></tr></tbody></table></div></section><section id="api-models"><h2>List models</h2>
+<div class="tw"><table><thead><tr><th>Endpoint</th><th>What it does</th><th>Key</th></tr></thead><tbody><tr><td><code>GET /v1/models</code></td><td>The catalogue</td><td>No</td></tr><tr><td><code>GET /v1/account</code></td><td>Credit left and spent</td><td>Yes</td></tr><tr><td><code>POST /v1/topup</code></td><td>Add credit with USDG</td><td>Yes</td></tr><tr><td><code>POST /v1/chat/completions</code></td><td>Send messages to a model</td><td>Yes</td></tr></tbody></table></div></section><section id="api-models"><h2>List models</h2>
 <p><code>GET /v1/models</code> returns every model in <code>data</code>.</p>
 <div class="code"><pre id="c5">curl https://api.velour.sh/v1/models</pre><button type="button" data-copy="c5">COPY</button></div>
 <div class="code"><pre id="c6">{
@@ -183,7 +190,34 @@ td:first-child{white-space:nowrap}
   "credit": 0.98,
   "spent": 0.02
 }</pre><button type="button" data-copy="c7">COPY</button></div>
-<p><code>credit</code> and <code>spent</code> are in US dollars.</p></section><section id="api-chat"><h2>Chat completions</h2>
+<p><code>credit</code> and <code>spent</code> are in US dollars.</p></section><section id="api-topup"><h2>Top up</h2>
+<p><code>POST /v1/topup</code> adds credit with USDG on Robinhood Chain. It follows x402 version 2, and Velour pays the gas. The payment must come from the wallet the key belongs to.</p>
+<ol>
+<li>Send the amount in US dollars, from 1 to 500. The answer is <code>402</code> and says what to sign.</li>
+<li>Sign an EIP-3009 <code>TransferWithAuthorization</code> for the exact <code>amount</code> and <code>payTo</code> you were given, valid for no more than 10 minutes.</li>
+<li>Send the same request again with the x402 payment, as base64 JSON, in the <code>PAYMENT-SIGNATURE</code> header.</li>
+</ol>
+<div class="code"><pre id="ct1">curl -X POST https://api.velour.sh/v1/topup \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"amount": 5}'</pre><button type="button" data-copy="ct1">COPY</button></div>
+<p>The payment, before base64. Copy <code>accepted</code> from the first entry of <code>accepts</code> in the <code>402</code> answer:</p>
+<div class="code"><pre id="ct2">{
+  "x402Version": 2,
+  "accepted": { "scheme": "exact", "network": "eip155:4663", "...": "..." },
+  "payload": {
+    "signature": "0x...",
+    "authorization": {
+      "from": "0x...",
+      "to": "0x...",
+      "value": "5000000",
+      "validAfter": "0",
+      "validBefore": "1797221600",
+      "nonce": "0x..."
+    }
+  }
+}</pre><button type="button" data-copy="ct2">COPY</button></div>
+<div class="tw"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody><tr><td>200</td><td>Credited. Returns <code>status</code>, <code>amount</code> and <code>tx</code>.</td></tr><tr><td>202</td><td>Sent and waiting for the chain. Send the same payment again to check. It is never charged twice.</td></tr><tr><td>402</td><td>What to sign, or the payment did not go through and nothing was taken</td></tr></tbody></table></div></section><section id="api-chat"><h2>Chat completions</h2>
 <p><code>POST /v1/chat/completions</code> sends a conversation to a model and returns its reply in one piece.</p>
 <div class="tw"><table><thead><tr><th>Field</th><th>Type</th><th>Notes</th></tr></thead><tbody><tr><td><code>model</code></td><td>string</td><td>Required. A model id.</td></tr><tr><td><code>messages</code></td><td>array</td><td>Required. Up to 80 messages and 400,000 characters. Each has <code>role</code> (<code>system</code>, <code>user</code> or <code>assistant</code>) and text <code>content</code>.</td></tr><tr><td><code>max_tokens</code></td><td>integer</td><td>Optional. 1 to 4096. Default 1024.</td></tr><tr><td><code>temperature</code></td><td>number</td><td>Optional. 0 to 2.</td></tr></tbody></table></div>
 <div class="code"><pre id="c8">{
@@ -227,7 +261,7 @@ res = requests.post(
 print(res.json()["choices"][0]["message"]["content"])</pre><button type="button" data-copy="c10">COPY</button></div></section><section id="errors"><h2>Errors</h2>
 <p>A failed call returns a matching HTTP status and this shape:</p>
 <div class="code"><pre id="c11">{ "error": { "message": "Missing or invalid access key.", "code": "invalid_key" } }</pre><button type="button" data-copy="c11">COPY</button></div>
-<div class="tw"><table><thead><tr><th>Status</th><th>Code</th><th>Meaning</th></tr></thead><tbody><tr><td>400</td><td><code>bad_request</code></td><td>The body is not valid JSON, or <code>messages</code> is malformed</td></tr><tr><td>400</td><td><code>bad_model</code></td><td>The model id is missing or malformed</td></tr><tr><td>400</td><td><code>no_stream</code></td><td>Streaming was requested</td></tr><tr><td>401</td><td><code>invalid_key</code></td><td>No key, a wrong key, or a revoked key</td></tr><tr><td>402</td><td><code>no_credit</code></td><td>Credit is used up. Free models still work.</td></tr><tr><td>404</td><td><code>not_found</code></td><td>No such endpoint</td></tr><tr><td>413</td><td><code>too_long</code></td><td>The conversation is over the size limit</td></tr><tr><td>varies</td><td><code>model_error</code></td><td>The model refused or failed. The message says why.</td></tr><tr><td>502, 503</td><td><code>unavailable</code></td><td>Inference or the model list is down. Try again.</td></tr><tr><td>500</td><td><code>server_error</code></td><td>Something broke on our side</td></tr></tbody></table></div></section><section id="mcp"><h2>MCP server</h2>
+<div class="tw"><table><thead><tr><th>Status</th><th>Code</th><th>Meaning</th></tr></thead><tbody><tr><td>400</td><td><code>bad_request</code></td><td>The body is not valid JSON, or <code>messages</code> is malformed</td></tr><tr><td>400</td><td><code>bad_model</code></td><td>The model id is missing or malformed</td></tr><tr><td>400</td><td><code>no_stream</code></td><td>Streaming was requested</td></tr><tr><td>401</td><td><code>invalid_key</code></td><td>No key, a wrong key, or a revoked key</td></tr><tr><td>402</td><td><code>no_credit</code></td><td>Credit is used up. Free models still work.</td></tr><tr><td>400, 402, 409, 502, 503</td><td><code>topup</code></td><td>A top-up was refused. The message says why.</td></tr><tr><td>404</td><td><code>not_found</code></td><td>No such endpoint</td></tr><tr><td>413</td><td><code>too_long</code></td><td>The conversation is over the size limit</td></tr><tr><td>varies</td><td><code>model_error</code></td><td>The model refused or failed. The message says why.</td></tr><tr><td>502, 503</td><td><code>unavailable</code></td><td>Inference or the model list is down. Try again.</td></tr><tr><td>500</td><td><code>server_error</code></td><td>Something broke on our side</td></tr></tbody></table></div></section><section id="mcp"><h2>MCP server</h2>
 <p>The MCP server gives an agent four tools, so it can find a model and talk to it without you writing any code.</p>
 <div class="tw"><table><thead><tr><th>Tool</th><th>What it does</th><th>Key</th></tr></thead><tbody><tr><td><code>list_models</code></td><td>Search the catalogue by name, output type, price or moderation</td><td>No</td></tr><tr><td><code>get_model</code></td><td>Full details for one model</td><td>No</td></tr><tr><td><code>chat</code></td><td>Send a prompt to a model and get its reply</td><td>Yes</td></tr><tr><td><code>account</code></td><td>Credit left and spent</td><td>Yes</td></tr></tbody></table></div>
 <p>It keeps no state and stores nothing. Each call is passed to the API with your key, so usage comes off your own credit.</p></section><section id="mcp-hosted"><h2>Connect the hosted server</h2>

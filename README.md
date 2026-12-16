@@ -20,15 +20,20 @@
 Velour is a single place to find and run open, uncensored AI models.
 
 - **Catalogue**: browse models with a plain description of what each one is good at.
-- **Try**: chat with any model before paying for it.
+- **Try**: 10 free messages on the low-cost models, no sign-up.
 - **Run**: one account, one balance and one API across every model.
-- **Publish**: model makers list their work and earn from its usage.
+- **Pay as you go**: top up with USDG on Robinhood Chain, from $1, with no gas to pay. Models are charged at cost, with no markup.
+- **Earn**: holders of $VELOUR will claim credit from a daily pool once the token is live.
 
 ## Status
 
 Live at [velour.sh](https://velour.sh). Chat as a guest, or connect a wallet for the full catalogue. The first 100 wallets get $1 of free inference.
 
 Sign-in is by wallet on Robinhood Chain. Signing is free and sends no transaction.
+
+$VELOUR is not live yet. Its contract address will be posted at [velour.sh/token](https://velour.sh/token) first.
+
+Full guide: [docs.velour.sh](https://docs.velour.sh). MCP server: [velourdev/mcp](https://github.com/velourdev/mcp).
 
 ## Stack
 
@@ -47,6 +52,9 @@ npm run dev
 |---|---|
 | `src/index.js` | Worker: routing, wallet sign-in, guests, model list, chat, API |
 | `src/earn.js` | Hold to earn: holder ledger, daily snapshot, claims |
+| `src/meter.js` | Credit: holds, charging and refunds |
+| `src/pay.js` | USDG top-ups over x402 |
+| `src/chain.js` | Chain servers, with fallbacks |
 | `public/` | Pages, styles and the WebGL hero |
 | `migrations/` | Database schema |
 
