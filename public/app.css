@@ -52,7 +52,7 @@ button{cursor:pointer}
 
 @media (max-width:640px){
   .bar{gap:12px;padding:0 14px}
-  .bar nav{flex:1;min-width:0;gap:9px;font-size:12px;overflow-x:auto;scrollbar-width:none}
+  .bar nav{flex:1;min-width:0;gap:7px;font-size:12px;overflow-x:auto;scrollbar-width:none}
   .bar nav::-webkit-scrollbar{display:none}
   .bar .grow{display:none}
   .brand{font-size:0;gap:0}

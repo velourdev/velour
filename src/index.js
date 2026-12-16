@@ -112,7 +112,7 @@ async function pages(request, url, env, ctx) {
   const docs = env.DOCS_HOST;
   if (docs && host === docs) {
     if (url.pathname === '/' || /^\/docs\/?$/.test(url.pathname)) return env.ASSETS.fetch(new Request(new URL('/docs', url), request));
-    if (root && /^\/(models|chat|local|earn|keys)\/?$/.test(url.pathname)) return Response.redirect(`https://${root}${url.pathname}${url.search}`, 302);
+    if (root && /^\/(models|chat|local|earn|token|keys)\/?$/.test(url.pathname)) return Response.redirect(`https://${root}${url.pathname}${url.search}`, 302);
   } else if (docs && root && (host === root || host.endsWith('.' + root)) && /^\/docs\/?$/.test(url.pathname)) {
     return Response.redirect(`https://${docs}/`, 302);
   }
