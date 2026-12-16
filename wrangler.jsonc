@@ -37,6 +37,9 @@
     "GUEST_IP_DAILY": "40",
     "TOKEN_SYMBOL": "VELOUR",
     "TOKEN_RPC": "https://rpc.mainnet.chain.robinhood.com/",
+    // Chain calls go to Alchemy first (the ALCHEMY_KEY secret), then these, then TOKEN_RPC, which turns away most
+    // contract reads coming from Workers.
+    "BACKUP_RPC": "https://robinhood.api.pocket.network,https://robinhood.drpc.org,https://robinhood.rpc.blxrbdn.com",
     "TOKEN_ADDRESS": "",
     "TOKEN_START_BLOCK": "",
     "TOKEN_EXCLUDE": "",

@@ -2,8 +2,9 @@
 // Spoken as x402 version 2: ask without a payment and get a 402 that says what to sign; ask again with it and get credit.
 // Closed until both TREASURY_ADDRESS and the SETTLER_PRIVATE_KEY secret are set. The settler only pays gas: every
 // authorization names the treasury as its recipient, so the settler can never redirect the money.
-import { createPublicClient, createWalletClient, http, isAddress, getAddress, keccak256, parseAbi, parseEventLogs, encodeFunctionData, recoverTypedDataAddress } from 'viem';
+import { createPublicClient, createWalletClient, fallback, http, isAddress, getAddress, keccak256, parseAbi, parseEventLogs, encodeFunctionData, recoverTypedDataAddress } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
+import { servers, scrub } from './chain.js';
 
 const CHAIN_ID = 4663;
 const NETWORK = 'eip155:' + CHAIN_ID;
@@ -35,11 +36,16 @@ function config(env) {
   const account = privateKeyToAccount(key);
   if (account.address === treasury) return null;
   const chain = { id: CHAIN_ID, name: 'Robinhood Chain', nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 }, rpcUrls: { default: { http: [env.TOKEN_RPC] } } };
-  const transport = http(env.TOKEN_RPC, { timeout: 10_000 });
+  const all = servers(env);
+  const via = urls => fallback(urls.map(u => http(u, { timeout: 6_000, retryCount: 1 })), { retryCount: 1 });
+  const transport = via(all);
   return {
     treasury, account,
     min: Math.max(0.01, Number(env.TOPUP_MIN_USD) || 1), max: Number(env.TOPUP_MAX_USD) || 500,
-    read: createPublicClient({ chain, transport }), write: createWalletClient({ account, chain, transport }),
+    read: createPublicClient({ chain, transport }),
+    // Proof that money arrived comes from the chain's own server first.
+    proof: createPublicClient({ chain, transport: via([env.TOKEN_RPC, ...all.slice(0, -1)]) }),
+    write: createWalletClient({ account, chain, transport }),
   };
 }
 
@@ -102,7 +108,7 @@ export async function topup(env, address, url, body, header) {
     block = Number(head);
     await cfg.read.simulateContract({ account: cfg.account, ...call(auth) });
   } catch (err) {
-    console.error('topup check', err.shortMessage || String(err));
+    console.error('topup check', scrub(env, err));
     return fail(502, 'The payment could not be checked. Nothing was taken.');
   }
 
@@ -116,7 +122,7 @@ export async function topup(env, address, url, body, header) {
     try {
       row.tx_hash = await send(env, cfg, row);
       await cfg.read.waitForTransactionReceipt({ hash: row.tx_hash, timeout: 15_000, pollingInterval: 500 });
-    } catch (err) { console.error('topup send', err.shortMessage || String(err)); }
+    } catch (err) { console.error('topup send', scrub(env, err)); }
   }
   return report(env, cfg, row);
 }
@@ -156,7 +162,7 @@ async function send(env, cfg, row) {
 // True when this transaction used this exact authorization and moved the money to the treasury.
 async function paid(cfg, row, hash) {
   let receipt;
-  try { receipt = await cfg.read.getTransactionReceipt({ hash }); } catch { return false; }
+  try { receipt = await cfg.proof.getTransactionReceipt({ hash }); } catch { return false; }
   if (receipt.status !== 'success') return false;
   const [from, nonce] = row.id.split(':');
   const logs = parseEventLogs({ abi: ABI, logs: receipt.logs.filter(l => l.address.toLowerCase() === USDG.toLowerCase()) });
@@ -196,7 +202,7 @@ async function settle(env, cfg, row) {
 
 async function report(env, cfg, row) {
   let status = row.status;
-  try { status = await settle(env, cfg, row); } catch (err) { console.error('topup settle', err.shortMessage || String(err)); }
+  try { status = await settle(env, cfg, row); } catch (err) { console.error('topup settle', scrub(env, err)); }
   const tx = row.tx_hash || null, amount = row.amount_micro / 1e6;
   if (status === 'credited') {
     const receipt = { success: true, transaction: tx, network: NETWORK, payer: row.address, amount: String(row.amount_micro) };
@@ -220,7 +226,7 @@ export async function topupTick(env) {
         if (row.valid_before > now() + 20) await send(env, cfg, row);
       }
       out.push({ status, amount: row.amount_micro / 1e6 });
-    } catch (err) { console.error('topup tick', err.shortMessage || String(err)); }
+    } catch (err) { console.error('topup tick', scrub(env, err)); }
   }
   return { checked: out };
 }

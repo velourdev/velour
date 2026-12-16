@@ -1,12 +1,13 @@
 // Hold to earn. Holders of the token earn platform credit from a daily pool.
 // Nothing is staked: the worker follows the token's Transfer logs, takes a snapshot each day at
 // 00:00 UTC, and a wallet's share is based on the lower of its balance at the last two snapshots.
+import { servers, scrub } from './chain.js';
 
 const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
 const ZERO = '0x0000000000000000000000000000000000000000';
 const DEAD = '0x000000000000000000000000000000000000dead';
 const DAY = 86400;
-const CONFIRMATIONS = 20;        // blocks to stay behind the head
+const CONFIRMATIONS = 200;       // blocks to stay behind the head, as some servers run a little late
 const MAX_SPAN = 2_000_000;      // blocks per log query
 const MIN_SPAN = 2_000;
 const LOG_CALLS = 12;            // log queries per run
@@ -27,7 +28,8 @@ export function earnConfig(env) {
   const extra = String(env.TOKEN_EXCLUDE || '').toLowerCase().split(/[\s,]+/).filter(isAddr);
   return {
     token,
-    rpc: env.TOKEN_RPC,
+    servers: servers(env),
+    scrub: err => scrub(env, err),
     start: Number(env.TOKEN_START_BLOCK) || 0,
     decimals,
     unit: 10n ** BigInt(decimals),
@@ -42,10 +44,12 @@ export function earnConfig(env) {
 
 async function rpc(cfg, method, params) {
   let error;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    if (attempt) await new Promise(r => setTimeout(r, 400 * attempt));
+  // Each server in turn, then once more round: they differ in what they allow and how busy they are.
+  for (let attempt = 0; attempt < cfg.servers.length * 2; attempt++) {
+    if (attempt === cfg.servers.length) await new Promise(r => setTimeout(r, 500));
     try {
-      const res = await fetch(cfg.rpc, {
+      const res = await fetch(cfg.servers[attempt % cfg.servers.length], {
+        signal: AbortSignal.timeout(8000),
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
@@ -53,10 +57,9 @@ async function rpc(cfg, method, params) {
       const body = await res.json();
       if (body && body.result !== undefined && !body.error) return body.result;
       error = new Error((body && body.error && body.error.message) || `rpc ${res.status}`);
-      if (res.status !== 429 && !(body && body.error && body.error.code === 429)) break;
     } catch (err) { error = err; }
   }
-  throw error;
+  throw new Error(cfg.scrub(error));
 }
 
 async function getState(db, key) {
