@@ -15,6 +15,9 @@ const wallets = new Map();   // rdns/uuid -> { info, provider }
 const listeners = new Set();
 let me = { address: null };
 let ready = false;
+let current = null;            // the wallet used to sign in on this page
+let shop = { open: false };    // whether credit can be bought, and the limits
+let adding = false, busy = false, amount = 5;
 
 /* ---------- discovery ---------- */
 window.addEventListener('eip6963:announceProvider', e => {
@@ -67,10 +70,75 @@ async function connect(entry) {
   const signature = await provider.request({ method: 'personal_sign', params: [toHex(message), address] });
   status('Checking…');
   set(await post('/api/auth/verify', { address, nonce, issuedAt, signature }));
+  current = provider;
   paint();
 }
 
+// After a reload the page has to find the wallet that holds the signed-in address again.
+async function provider() {
+  const list = found().map(w => w.provider);
+  for (const p of current ? [current, ...list] : list) {
+    try {
+      const accounts = await p.request({ method: 'eth_accounts' });
+      if ((accounts || []).some(a => a.toLowerCase() === me.address.toLowerCase())) return (current = p);
+    } catch {}
+  }
+  throw new Error('Open the wallet you signed in with, or disconnect and connect again.');
+}
+
+async function onChain(p) {
+  const on = async () => parseInt(await p.request({ method: 'eth_chainId' }), 16) === parseInt(CHAIN.chainId, 16);
+  if (await on()) return;
+  try { await p.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: CHAIN.chainId }] }); }
+  catch (err) { if (err && err.code === 4001) throw err; await p.request({ method: 'wallet_addEthereumChain', params: [CHAIN] }); }
+  if (!await on()) throw new Error('Switch your wallet to Robinhood Chain, then try again.');
+}
+
+// Buys credit: ask what to sign, sign a USDG transfer, hand it back. Velour sends it and pays the gas.
+async function buy() {
+  const send = header => fetch('/api/topup', { method: 'POST', headers: { 'content-type': 'application/json', ...(header ? { 'payment-signature': header } : {}) }, body: JSON.stringify({ amount }) });
+  const p = await provider();
+  status('Switching to Robinhood Chain...');
+  await onChain(p);
+  const asked = await send();
+  const ask = await asked.json().catch(() => ({}));
+  if (asked.status !== 402 || !ask.accepts) throw new Error(ask.error || 'Could not start the payment.');
+  const want = ask.accepts[0];
+  if (want.amount !== String(Math.round(amount * 1e6)) || want.payTo.toLowerCase() !== shop.treasury.toLowerCase()) throw new Error('The payment details did not match. Nothing was signed.');
+  const authorization = {
+    from: me.address, to: want.payTo, value: want.amount, validAfter: '0',
+    validBefore: String(Math.floor(Date.now() / 1000) + want.maxTimeoutSeconds),
+    nonce: '0x' + [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, '0')).join(''),
+  };
+  const field = (name, type) => ({ name, type });
+  const typed = {
+    domain: { name: want.extra.name, version: want.extra.version, chainId: shop.chainId, verifyingContract: want.asset },
+    primaryType: 'TransferWithAuthorization',
+    types: {
+      EIP712Domain: [field('name', 'string'), field('version', 'string'), field('chainId', 'uint256'), field('verifyingContract', 'address')],
+      TransferWithAuthorization: [field('from', 'address'), field('to', 'address'), field('value', 'uint256'), field('validAfter', 'uint256'), field('validBefore', 'uint256'), field('nonce', 'bytes32')],
+    },
+    message: authorization,
+  };
+  status(`Approve the ${amount} USDG payment in your wallet.`);
+  const signature = await p.request({ method: 'eth_signTypedData_v4', params: [me.address, JSON.stringify(typed)] });
+  status('Sending your payment. This takes a few seconds...');
+  const header = btoa(JSON.stringify({ x402Version: 2, resource: ask.resource, accepted: want, payload: { signature, authorization } }));
+  // The same signature can only ever be paid once, so asking again is safe and also tells us when it lands.
+  for (let i = 0; i < 12; i++) {
+    let res = null, data = {};
+    try { res = await send(header); data = await res.json(); } catch {}
+    if (res && res.status === 200) { adding = false; await refresh(); status(`${usd(data.amount)} of credit added.`); return; }
+    if (res && res.status !== 202 && res.status < 500) throw new Error(data.error || 'The payment did not go through.');
+    if (res && res.status >= 500 && i > 1) throw new Error(data.error || 'The payment could not be checked.');
+    await new Promise(r => setTimeout(r, 3000));
+  }
+  adding = false;
+  status('Your payment is still on its way. The credit will appear here once it lands.');
+}
+
 async function logout() {
+  current = null; adding = false;
   try { await post('/api/auth/logout'); } catch {}
   set(null);
   paint();
@@ -104,6 +172,13 @@ style.textContent = `
 .vw-btn{flex:1;height:36px;border:1px solid rgba(235,199,201,.4) !important;font-family:"Geist Mono",ui-monospace,monospace !important;font-weight:400;font-size:12px}
 .vw-btn:hover{background:#EBC7C9 !important;color:#0D0B0B !important}
 .vw-btn.go{background:#D98A3D !important;border-color:#D98A3D !important;color:#0D0B0B !important}
+.vw button[disabled],.vw input[disabled]{opacity:.5;pointer-events:none}
+.vw-amts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:16px 16px 0}
+.vw-amts button{height:44px;border:1px solid rgba(235,199,201,.3);font-size:16px}
+.vw-amts button:hover{border-color:#EBC7C9}
+.vw-amts button[aria-pressed="true"]{border-color:#D98A3D;background:#1B1616}
+.vw-own{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px 0;font-size:14px}
+.vw-own input{width:140px;height:36px;padding:0 10px;border:1px solid rgba(235,199,201,.3);border-radius:0;background:none;color:inherit;font:inherit;font-size:16px}
 .vw :focus-visible{outline:1px solid #D98A3D;outline-offset:2px}
 `;
 document.head.appendChild(style);
@@ -123,14 +198,20 @@ function status(text, isBad) { note = text || ''; bad = !!isBad; paint(); }
 function paint() {
   if (modal.hidden) return;
   let html = '';
-  if (me.address) {
+  if (me.address && adding) {
+    html = `<div class="vw-head"><h2>Add credit</h2><button class="vw-x" data-close aria-label="Close">×</button></div>
+      <div class="vw-amts">${[5, 10, 25, 50].map(n => `<button data-amt="${n}" aria-pressed="${n === amount}"${busy ? ' disabled' : ''}>$${n}</button>`).join('')}</div>
+      <label class="vw-own"><span>Other amount</span><input data-own type="number" inputmode="decimal" min="${shop.min}" max="${shop.max}" step="1" value="${[5, 10, 25, 50].includes(amount) ? '' : esc(amount || '')}" placeholder="$${shop.min} to $${shop.max}"${busy ? ' disabled' : ''}></label>
+      <p class="vw-note">Paid in USDG on Robinhood Chain. 1 USDG is $1 of credit. You only sign: no ETH needed. Credit is spent on Velour and cannot be withdrawn.</p>
+      <div class="vw-foot"><button class="vw-btn" data-back${busy ? ' disabled' : ''}>BACK</button><button class="vw-btn go" data-pay${busy ? ' disabled' : ''}>${busy ? 'WORKING...' : amount ? `PAY ${esc(amount)} USDG` : 'PICK AN AMOUNT'}</button></div>`;
+  } else if (me.address) {
     html = `<div class="vw-head"><h2>Your wallet</h2><button class="vw-x" data-close aria-label="Close">×</button></div>
       <dl class="vw-body">
         <div class="vw-row"><dt>Address</dt><dd>${esc(short(me.address))}</dd></div>
         <div class="vw-row"><dt>Member</dt><dd>No. ${me.position}</dd></div>
         <div class="vw-row"><dt>Credit left</dt><dd>${usd(me.credit)}</dd></div>
       </dl>
-      <div class="vw-foot"><button class="vw-btn" data-logout>DISCONNECT</button><button class="vw-btn go" data-close>DONE</button></div>`;
+      <div class="vw-foot"><button class="vw-btn" data-logout>DISCONNECT</button>${shop.open ? '<button class="vw-btn go" data-add>ADD CREDIT</button>' : '<button class="vw-btn go" data-close>DONE</button>'}</div>`;
   } else {
     const list = found();
     html = `<div class="vw-head"><h2>Connect a wallet</h2><button class="vw-x" data-close aria-label="Close">×</button></div>
@@ -144,12 +225,28 @@ function paint() {
   box.innerHTML = html;
 }
 
-function open(text) { note = typeof text === 'string' ? text : ''; bad = false; modal.hidden = false; discover(); paint(); }
+function open(text) { if (!busy) adding = false; note = typeof text === 'string' ? text : ''; bad = false; modal.hidden = false; discover(); paint(); }
 function close() { modal.hidden = true; }
 
 modal.addEventListener('click', async e => {
   if (e.target === modal || e.target.closest('[data-close]')) return close();
   if (e.target.closest('[data-logout]')) return logout();
+  if (e.target.closest('[data-add]')) { adding = true; return status(''); }
+  if (e.target.closest('[data-back]')) { adding = false; return status(''); }
+  const pick = e.target.closest('[data-amt]');
+  if (pick) { amount = Number(pick.dataset.amt); return status(''); }
+  if (e.target.closest('[data-pay]')) {
+    if (busy) return;
+    if (!(amount >= shop.min && amount <= shop.max)) return status(`Pick an amount from $${shop.min} to $${shop.max}.`, true);
+    busy = true;
+    try { await buy(); }
+    catch (err) {
+      const refused = err && (err.code === 4001 || /reject|denied/i.test(err.message || ''));
+      status(refused ? 'Cancelled in the wallet. Nothing was taken.' : (err && err.message) || 'The payment did not go through.', true);
+    }
+    busy = false;
+    return paint();
+  }
   const opt = e.target.closest('[data-w]');
   if (!opt) return;
   const entry = found()[Number(opt.dataset.w)];
@@ -162,6 +259,12 @@ modal.addEventListener('click', async e => {
     const refused = err && (err.code === 4001 || /reject|denied/i.test(err.message || ''));
     status(refused ? 'Cancelled in the wallet.' : (err && err.message) || 'Could not connect.', true);
   }
+});
+modal.addEventListener('input', e => {
+  if (!e.target.matches('[data-own]')) return;
+  amount = Math.round(Number(e.target.value) * 100) / 100 || 0;
+  box.querySelectorAll('[data-amt]').forEach(b => b.setAttribute('aria-pressed', 'false'));
+  box.querySelector('[data-pay]').textContent = amount ? `PAY ${amount} USDG` : 'PICK AN AMOUNT';
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 
@@ -181,6 +284,7 @@ function boot() {
   buttons();
   discover();
   refresh();
+  fetch('/api/topup').then(r => r.json()).then(d => { shop = d; paint(); }).catch(() => {});
 }
 if (document.body) boot(); else document.addEventListener('DOMContentLoaded', boot);
 

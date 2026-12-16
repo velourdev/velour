@@ -2,6 +2,8 @@
 import { verifyMessage, isAddress, getAddress } from 'viem';
 import { earnTick, earnView, earnClaim, earnReport } from './earn.js';
 import { checkTick, checkVerdicts } from './checks.js';
+import { markup, chargeMicro, quote, placeHold, tagHold, finish, sweepHolds } from './meter.js';
+import { topup, topupView, topupTick } from './pay.js';
 import { initWasm, Resvg } from '@resvg/resvg-wasm';
 import resvgWasm from '@resvg/resvg-wasm/index_bg.wasm';
 import fontSans from './fonts/Geist-Regular.ttf';
@@ -56,6 +58,7 @@ export default {
       if (path === '/api/local' && request.method === 'GET') return await listLocal(url, ctx);
       if (path.startsWith('/api/admin/')) return await admin(request, path, env);
       if (path === '/api/earn' && request.method === 'GET') return json(await earnView(env, url, await session(request, env)));
+      if (path === '/api/topup' && request.method === 'GET') return json(topupView(env));
       if (path === '/api/stats' && request.method === 'GET') return await stats(env);
       if (path === '/api/me' && request.method === 'GET') return await me(request, env);
       if (path === '/api/keys' && request.method === 'GET') return await listKeys(request, env);
@@ -69,6 +72,7 @@ export default {
         if (path === '/api/chat') return await chat(request, url, env, ctx);
         if (path === '/api/keys') return await createKey(request, env);
         if (path === '/api/keys/revoke') return await revokeKey(request, env);
+        if (path === '/api/topup') return await buyCredit(request, url, env);
         if (path === '/api/earn/claim') return await claimEarned(request, env);
       }
       return json({ error: 'Not found' }, 404);
@@ -81,6 +85,8 @@ export default {
   // Every few minutes: follow the token's transfers, take the daily snapshot, lapse old credit,
   // and put the next few models through the refusal test.
   async scheduled(event, env, ctx) {
+    ctx.waitUntil(sweepHolds(env).catch(err => console.error('holds', err)));
+    ctx.waitUntil(topupTick(env).then(r => { if (r.checked && r.checked.length) console.log('topups', JSON.stringify(r)); }, err => console.error('topups', err)));
     ctx.waitUntil(runChecks(env).then(r => { if (r && r.checked && r.checked.length) console.log('checks', JSON.stringify(r)); }, err => console.error('checks', err)));
     ctx.waitUntil(earnTick(env).then(r => { if (r && (r.snapshot || r.error)) console.log('earn', JSON.stringify(r)); }, err => console.error('earn', err)));
   },
@@ -415,7 +421,7 @@ async function listModels(url, env, ctx) {
   if (!env.UPSTREAM_URL) return json({ error: 'The model list is not configured yet.' }, 503);
   const cache = caches.default;
   const lite = url.searchParams.get('lite') === '1';
-  const key = new Request(url.origin + '/api/models?v=6' + (lite ? '&lite=1' : ''));
+  const key = new Request(url.origin + '/api/models?v=7' + (lite ? '&lite=1' : ''));
   const hit = await cache.match(key);
   if (hit) return hit;
 
@@ -443,7 +449,7 @@ async function upstreamModels(env) {
   if (!res.ok) return null;
   const { data = [] } = await res.json();
   const host = hostLabel(env.UPSTREAM_URL);
-  const models = data.map(m => slim(m, host)).filter(Boolean);
+  const models = data.map(m => slim(m, host, markup(env))).filter(Boolean);
   return models.length ? models : null;
 }
 
@@ -451,6 +457,31 @@ async function runChecks(env, limit) {
   if (!env.UPSTREAM_URL) return { skipped: true };
   const models = await upstreamModels(env);
   return models ? checkTick(env, models, limit) : { skipped: true };
+}
+
+/* ---------- top-ups ---------- */
+
+async function buyCredit(request, url, env) {
+  const address = await session(request, env);
+  if (!address || !(await profile(env, address)).address) return json({ error: 'Connect your wallet first.', code: 'auth' }, 401);
+  let body = {};
+  try { body = await request.json(); } catch {}
+  const r = await topup(env, address, url, body, request.headers.get('payment-signature'));
+  if (r.status === 200) Object.assign(r.body, { wallet: await profile(env, address) });
+  return json(r.body, r.status, r.headers);
+}
+
+// Finds the model and sets its highest possible cost aside. Returns { error, status } or { id, maxTokens }; id is null when it is free.
+async function reserve(url, env, ctx, who, model, messages, maxTokens) {
+  const { known, m } = await findModel(url, env, ctx, model, false);
+  if (!known) return { status: 502, error: 'The model list is unavailable right now.' };
+  if (!m) return { status: 400, error: 'Unknown model.' };
+  const q = quote(m, messages, maxTokens, Math.round(who.credit * 1e6));
+  const short = { status: 402, error: who.credit <= 0 ? 'Your credit is used up. Free models still work.' : 'Not enough credit for this model. Pick a cheaper one or a free one.' };
+  if (!q) return short;
+  if (!q.hold) return { id: null, maxTokens: q.maxTokens };
+  const id = await placeHold(env, who.address, q.hold);
+  return id ? { id, maxTokens: q.maxTokens } : short;
 }
 
 /* ---------- earn ---------- */
@@ -550,18 +581,18 @@ function localSlim(m) {
   };
 }
 
-function perMillion(v) {
+function perMillion(v, up) {
   const n = Number(v);
-  return Number.isFinite(n) && n >= 0 ? +(n * 1e6).toFixed(4) : null;
+  return Number.isFinite(n) && n >= 0 ? +(n * 1e6 * (1 + up)).toFixed(4) : null;
 }
 
-function slim(m, host) {
+function slim(m, host, up = 0) {
   if (!m || typeof m.id !== 'string') return null;
   if (host && m.id.toLowerCase().startsWith(host + '/')) return null;
   const arch = m.architecture || {};
   const pricing = m.pricing || {};
-  const priceIn = perMillion(pricing.prompt);
-  const priceOut = perMillion(pricing.completion);
+  const priceIn = perMillion(pricing.prompt, up);
+  const priceOut = perMillion(pricing.completion, up);
   const maker = m.id.split('/')[0];
   // Upstream names look like "Maker: Model"; keep only the model part.
   // A bare "Uncensored" says nothing on its own, so that one keeps its maker in front.
@@ -583,7 +614,8 @@ function slim(m, host) {
     outputs: Array.isArray(arch.output_modalities) ? arch.output_modalities : ['text'],
     priceIn,
     priceOut,
-    free: priceIn === 0 && priceOut === 0,
+    priceRequest: Math.max(0, Number(pricing.request) || 0) * (1 + up),
+    free: priceIn === 0 && priceOut === 0 && !(Number(pricing.request) > 0),
     guest: priceIn != null && priceOut != null && priceIn <= GUEST_MAX_IN && priceOut <= GUEST_MAX_OUT &&
       Array.isArray(arch.output_modalities) && arch.output_modalities.length === 1 && arch.output_modalities[0] === 'text',
   };
@@ -610,9 +642,6 @@ async function chat(request, url, env, ctx) {
   const model = body && body.model;
   if (typeof model !== 'string' || model.length > 200 || !/^[\w.\-:/~]+$/.test(model)) {
     return json({ error: 'Pick a model first.' }, 400);
-  }
-  if (!guest && who.credit <= 0 && !model.endsWith(':free')) {
-    return json({ error: 'Your free credit is used up. Free models still work.', code: 'credit' }, 402);
   }
   const input = body.messages;
   if (!Array.isArray(input) || input.length === 0 || input.length > MAX_MESSAGES) {
@@ -645,17 +674,26 @@ async function chat(request, url, env, ctx) {
     }
   }
 
-  const upstream = await fetch(env.UPSTREAM_URL + '/chat/completions', {
+  let held = { id: null, maxTokens: GUEST_OUTPUT_TOKENS };
+  if (!guest) {
+    held = await reserve(url, env, ctx, who, model, messages, MAX_OUTPUT_TOKENS);
+    if (held.error) return json({ error: held.error, code: held.status === 402 ? 'credit' : 'model' }, held.status);
+  }
+  const release = () => held.id && finish(env, held.id, { cost: 0 });
+
+  let upstream;
+  try { upstream = await fetch(env.UPSTREAM_URL + '/chat/completions', {
     method: 'POST',
     headers: {
       authorization: `Bearer ${env.UPSTREAM_API_KEY}`,
       'content-type': 'application/json',
     },
-    body: JSON.stringify({ model, messages, stream: true, max_tokens: guest ? GUEST_OUTPUT_TOKENS : MAX_OUTPUT_TOKENS, usage: { include: true } }),
-  });
+    body: JSON.stringify({ model, messages, stream: true, max_tokens: held.maxTokens, usage: { include: true } }),
+  }); } catch (err) { await release(); if (guest) await guestRefund(env, guest, spend); throw err; }
 
   if (!upstream.ok || !upstream.body) {
     if (guest) await guestRefund(env, guest, spend);
+    await release();
     let message = 'The model did not respond.';
     try {
       const err = await upstream.json();
@@ -667,19 +705,17 @@ async function chat(request, url, env, ctx) {
     return json({ error: message }, status);
   }
 
-  // Charge the wallet once the reply has finished streaming.
+  // Settle once the reply ends, or is stopped partway.
   let settle;
   const settled = new Promise(resolve => { settle = resolve; });
-  ctx.waitUntil(settled.then(cost => {
-    const micro = Math.max(0, Math.round((Number(cost) || 0) * 1e6));
-    if (!micro) return;
-    if (guest) return env.DB.prepare('UPDATE guests SET spent_micro = spent_micro + ?1 WHERE id = ?2').bind(micro, guest).run();
-    return env.DB.prepare(
-      'UPDATE wallets SET credit_micro = MAX(0, credit_micro - ?1), spent_micro = spent_micro + ?1 WHERE address = ?2'
-    ).bind(micro, address).run();
+  ctx.waitUntil(settled.then(end => {
+    if (held.id) return finish(env, held.id, end);
+    const micro = Math.round((end.cost || 0) * 1e6);
+    if (guest && micro) return env.DB.prepare('UPDATE guests SET spent_micro = spent_micro + ?1 WHERE id = ?2').bind(micro, guest).run();
   }).catch(err => console.error(err)));
+  const started = gen => { if (held.id) ctx.waitUntil(tagHold(env, held.id, gen).catch(err => console.error(err))); };
 
-  return new Response(upstream.body.pipeThrough(cleanStream(settle)), {
+  return new Response(relay(upstream.body, started, settle), {
     headers: {
       'content-type': 'text/event-stream; charset=utf-8',
       'cache-control': 'no-cache, no-transform',
@@ -711,44 +747,61 @@ function publicMessage(message) {
   return /https?:\/\/|\.ai\b|\.com\b|credit|api key|provider/i.test(message) ? 'The model did not respond.' : message.slice(0, 300);
 }
 
-// Re-emit only the fields the chat page needs; drop upstream comments, ids and provider names.
-// Calls done(cost) once, with the reply's cost in USD when the upstream reported one.
-function cleanStream(done) {
-  const dec = new TextDecoder(), out = new TextEncoder();
-  let buf = '', cost = 0, finished = false;
-  const finish = () => { if (!finished) { finished = true; done(cost); } };
-  const handle = (line, controller) => {
-    line = line.trim();
-    if (!line.startsWith('data:')) return;
-    const data = line.slice(5).trim();
-    if (data === '[DONE]') { controller.enqueue(out.encode('data: [DONE]\n\n')); return; }
+// Reads an event stream and hands each parsed event to on(event). Returns a function to feed it bytes.
+function eventReader(on) {
+  const dec = new TextDecoder();
+  let buf = '';
+  const line = text => {
+    text = text.trim();
+    if (!text.startsWith('data:')) return;
+    const data = text.slice(5).trim();
+    if (data === '[DONE]') return on('done');
     let j;
     try { j = JSON.parse(data); } catch { return; }
+    if (j) on(j);
+  };
+  return (chunk, last) => {
+    buf += chunk ? dec.decode(chunk, { stream: true }) : '';
+    let nl;
+    while ((nl = buf.indexOf('\n')) >= 0) { line(buf.slice(0, nl)); buf = buf.slice(nl + 1); }
+    if (last && buf) { line(buf); buf = ''; }
+  };
+}
+
+const imagesOf = list => (Array.isArray(list) ? list : []).map(i => i && i.image_url && i.image_url.url).filter(u => typeof u === 'string').map(url => ({ image_url: { url } }));
+
+// Re-emit only the fields the chat page needs; drop upstream comments, ids and provider names.
+// Calls started(id) when the reply begins and done({ cost, gen }) once. cost is null if it ended before the total arrived.
+function relay(body, started, done) {
+  const reader = body.getReader(), enc8 = new TextEncoder();
+  let gen = null, cost = null, over = false, out = [];
+  const end = () => { if (!over) { over = true; done({ cost, gen }); } };
+  const emit = o => out.push(enc8.encode(`data: ${typeof o === 'string' ? o : JSON.stringify(o)}\n\n`));
+  const feed = eventReader(j => {
+    if (j === 'done') return emit('[DONE]');
+    if (!gen && typeof j.id === 'string' && j.id) { gen = j.id; started(gen); }
     if (j.usage && typeof j.usage.cost === 'number') cost = j.usage.cost;
-    if (j.error) {
-      const message = publicMessage(String((j.error && j.error.message) || ''));
-      controller.enqueue(out.encode(`data: ${JSON.stringify({ error: { message } })}\n\n`));
-      return;
-    }
+    if (j.error) return emit({ error: { message: publicMessage(String(j.error.message || '')) } });
     const d = j.choices && j.choices[0] && j.choices[0].delta;
     if (!d) return;
-    const delta = {};
+    const delta = {}, images = imagesOf(d.images);
     if (typeof d.content === 'string' && d.content) delta.content = d.content;
-    if (Array.isArray(d.images)) {
-      delta.images = d.images.map(i => i && i.image_url && i.image_url.url).filter(u => typeof u === 'string').map(url => ({ image_url: { url } }));
-    }
-    if (delta.content || (delta.images && delta.images.length)) {
-      controller.enqueue(out.encode(`data: ${JSON.stringify({ choices: [{ delta }] })}\n\n`));
-    }
-  };
-  return new TransformStream({
-    transform(chunk, controller) {
-      buf += dec.decode(chunk, { stream: true });
-      let nl;
-      while ((nl = buf.indexOf('\n')) >= 0) { handle(buf.slice(0, nl), controller); buf = buf.slice(nl + 1); }
+    if (images.length) delta.images = images;
+    if (delta.content || delta.images) emit({ choices: [{ delta }] });
+  });
+  return new ReadableStream({
+    async pull(controller) {
+      try {
+        while (!out.length) {
+          const { done: last, value } = await reader.read();
+          feed(value, last);
+          if (last) { end(); for (const x of out) controller.enqueue(x); controller.close(); return; }
+        }
+        for (const x of out) controller.enqueue(x);
+        out = [];
+      } catch (err) { end(); controller.error(err); }
     },
-    flush(controller) { if (buf) handle(buf, controller); finish(); },
-    cancel() { finish(); },
+    cancel(reason) { end(); return reader.cancel(reason).catch(() => {}); },
   });
 }
 
@@ -838,11 +891,20 @@ async function api(request, url, env, ctx) {
     const who = await profile(env, address);
     return apiJson({ address: who.address, position: who.position, credit: who.credit, spent: who.spent });
   }
-  if (path === '/v1/chat/completions' && request.method === 'POST') return await apiChat(request, env, address);
+  if (path === '/v1/chat/completions' && request.method === 'POST') return await apiChat(request, url, env, ctx, address);
+  if (path === '/v1/topup' && request.method === 'POST') {
+    let body = {};
+    try { body = await request.json(); } catch {}
+    const r = await topup(env, address, url, body, request.headers.get('payment-signature'));
+    if (r.status >= 400 && r.body.x402Version == null) return apiError(r.body.error, r.status, 'topup');
+    const res = apiJson(r.body, r.status);
+    for (const [k, v] of Object.entries(r.headers || {})) res.headers.set(k, v);
+    return res;
+  }
   return apiError('Not found.', 404, 'not_found');
 }
 
-async function apiChat(request, env, address) {
+async function apiChat(request, url, env, ctx, address) {
   if (!env.UPSTREAM_URL || !env.UPSTREAM_API_KEY) return apiError('Inference is unavailable right now.', 503, 'unavailable');
   const who = await profile(env, address);
   if (!who.address) return apiError('Missing or invalid access key.', 401, 'invalid_key');
@@ -852,7 +914,6 @@ async function apiChat(request, env, address) {
   const model = body && body.model;
   if (typeof model !== 'string' || model.length > 200 || !/^[\w.\-:/~]+$/.test(model)) return apiError('Unknown model.', 400, 'bad_model');
   if (body.stream) return apiError('Streaming is not available on this endpoint yet.', 400, 'no_stream');
-  if (who.credit <= 0 && !model.endsWith(':free')) return apiError('Out of credit. Free models still work.', 402, 'no_credit');
 
   const input = body.messages;
   if (!Array.isArray(input) || input.length === 0 || input.length > MAX_MESSAGES) return apiError('messages is empty or too long.', 400, 'bad_request');
@@ -866,42 +927,71 @@ async function apiChat(request, env, address) {
   if (chars > MAX_CHARS) return apiError('The conversation is too long.', 413, 'too_long');
   const wanted = Number(body.max_tokens);
   const max_tokens = Number.isFinite(wanted) ? Math.min(MAX_OUTPUT_TOKENS, Math.max(1, Math.round(wanted))) : 1024;
-  const out = { model, messages, max_tokens, usage: { include: true } };
+  const held = await reserve(url, env, ctx, who, model, messages, max_tokens);
+  if (held.error) return apiError(held.error, held.status, held.status === 402 ? 'no_credit' : held.status === 400 ? 'bad_model' : 'unavailable');
+  const out = { model, messages, max_tokens: held.maxTokens, stream: true, usage: { include: true } };
   if (typeof body.temperature === 'number' && body.temperature >= 0 && body.temperature <= 2) out.temperature = body.temperature;
 
-  const upstream = await fetch(env.UPSTREAM_URL + '/chat/completions', {
-    method: 'POST',
-    headers: { authorization: `Bearer ${env.UPSTREAM_API_KEY}`, 'content-type': 'application/json' },
-    body: JSON.stringify(out),
-  });
-  let j = null;
-  try { j = await upstream.json(); } catch {}
-  if (!upstream.ok || !j || j.error) {
-    const status = upstream.status;
-    if (!j || status === 401 || status === 402 || status === 403) return apiError('Inference is unavailable right now.', 502, 'unavailable');
-    const message = j.error && typeof j.error.message === 'string' ? publicMessage(j.error.message) : 'The model did not respond.';
-    return apiError(message, status >= 400 && status < 600 ? status : 502, 'model_error');
-  }
-
-  const choice = (j.choices && j.choices[0]) || {};
-  const msg = choice.message || {};
-  const message = { role: 'assistant', content: typeof msg.content === 'string' ? msg.content : '' };
-  if (Array.isArray(msg.images)) {
-    const images = msg.images.map(i => i && i.image_url && i.image_url.url).filter(u => typeof u === 'string').map(u => ({ image_url: { url: u } }));
-    if (images.length) message.images = images;
-  }
-  const usage = j.usage || {};
-  const cost = Math.max(0, Number(usage.cost) || 0);
-  const micro = Math.round(cost * 1e6);
-  if (micro) {
-    await env.DB.prepare('UPDATE wallets SET credit_micro = MAX(0, credit_micro - ?1), spent_micro = spent_micro + ?1 WHERE address = ?2').bind(micro, address).run();
-  }
+  // Runs to the end even if the caller hangs up, so the reply is always paid for.
+  const job = collect(env, held.id, out);
+  ctx.waitUntil(job.catch(() => {}));
+  const got = await job;
+  if (got.error) return apiError(got.error, got.status, got.status === 502 ? 'unavailable' : 'model_error');
+  const { message, usage, finish_reason } = got;
+  const cost = chargeMicro(env, usage.cost) / 1e6;
   return apiJson({
     id: 'chat_' + randomHex(12),
     object: 'chat.completion',
     created: now(),
     model,
-    choices: [{ index: 0, message, finish_reason: typeof choice.finish_reason === 'string' ? choice.finish_reason : 'stop' }],
+    choices: [{ index: 0, message, finish_reason: finish_reason || 'stop' }],
     usage: { prompt_tokens: usage.prompt_tokens || 0, completion_tokens: usage.completion_tokens || 0, total_tokens: usage.total_tokens || 0, cost },
   });
+}
+
+// Reads a whole reply as it streams, so its id is known from the first event, then settles the hold.
+async function collect(env, hold, body) {
+  let gen = null, cost = null, usage = {}, content = '', images = [], finish_reason = '', error = null, status = 502;
+  try {
+    const res = await fetch(env.UPSTREAM_URL + '/chat/completions', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${env.UPSTREAM_API_KEY}`, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok || !res.body) {
+      let j = null;
+      try { j = await res.json(); } catch {}
+      cost = 0;
+      if (!j || [401, 402, 403].includes(res.status)) return { status, error: 'Inference is unavailable right now.' };
+      return { status: res.status, error: publicMessage(String((j.error && j.error.message) || '')) || 'The model did not respond.' };
+    }
+    let tag = null;
+    const feed = eventReader(j => {
+      if (j === 'done') return;
+      if (!gen && typeof j.id === 'string' && j.id) { gen = j.id; if (hold) tag = tagHold(env, hold, gen).catch(err => console.error(err)); }
+      if (j.usage) { usage = j.usage; if (typeof usage.cost === 'number') cost = usage.cost; }
+      if (j.error) error = publicMessage(String(j.error.message || '')) || 'The model did not respond.';
+      const c = j.choices && j.choices[0];
+      if (!c) return;
+      if (typeof c.finish_reason === 'string') finish_reason = c.finish_reason;
+      if (c.delta && typeof c.delta.content === 'string') content += c.delta.content;
+      if (c.delta) images.push(...imagesOf(c.delta.images));
+    });
+    for (const reader = res.body.getReader(); ;) {
+      const { done, value } = await reader.read();
+      feed(value, done);
+      if (done) break;
+    }
+    await tag;
+    if (error) return { status: 500, error };
+    const message = { role: 'assistant', content };
+    if (images.length) message.images = images;
+    return { message, usage, finish_reason };
+  } catch (err) {
+    console.error(err);
+    return { status: 502, error: 'The model did not respond.' };
+  } finally {
+    // A missing total is looked up by id, which takes a few seconds; the hold stays until then.
+    if (hold) { const p = finish(env, hold, { cost, gen }); if (cost != null || !gen) await p; else p.catch(err => console.error(err)); }
+  }
 }

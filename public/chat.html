@@ -456,6 +456,7 @@ $('form').addEventListener('submit', async e => {
     if (!res.ok || !res.body) {
       let msg = 'The model did not respond.';
       try { const j = await res.json(); if (j.error) msg = j.error; if (j.code === 'auth') { unsent = true; window.Velour.open(); }
+        if (j.code === 'credit') { unsent = true; window.Velour.open(msg); }
         if (j.code === 'guest_limit' || j.code === 'guest_model') { unsent = true; window.Velour.open(who && who.address ? '' : msg); } } catch {}
       throw new Error(msg);
     }
