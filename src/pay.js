@@ -45,7 +45,7 @@ function config(env) {
 
 export function topupView(env) {
   const cfg = config(env);
-  return cfg ? { open: true, min: cfg.min, max: cfg.max, treasury: cfg.treasury, token: 'USDG', chainId: CHAIN_ID } : { open: false };
+  return cfg ? { open: true, min: cfg.min, max: cfg.max, treasury: cfg.treasury, settler: cfg.account.address, token: 'USDG', chainId: CHAIN_ID } : { open: false };
 }
 
 const b64 = o => btoa(JSON.stringify(o));

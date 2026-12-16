@@ -124,7 +124,8 @@ td:first-child{white-space:nowrap}
 <li>The chat, the API and the MCP server all spend the same credit.</li>
 <li>Every API reply reports its own cost in <code>usage.cost</code>, in US dollars.</li>
 </ul>
-<p>Top-ups are not open yet.</p></section><section id="keys"><h2>Access keys</h2>
+<p>To add credit, open your wallet from the top of any page and press ADD CREDIT. You pay in USDG on Robinhood Chain, from $1 to $500 at a time, and 1 USDG is $1 of credit. You sign one message and need no ETH: Velour sends the transfer and pays the gas. Credit is spent on Velour and cannot be withdrawn.</p>
+<p>Agents can do the same with an access key. <code>POST https://api.velour.sh/v1/topup</code> with <code>{"amount": 5}</code> answers <code>402</code> with what to sign, following x402 version 2. Send it again with the signed payment in the <code>PAYMENT-SIGNATURE</code> header, paying from the wallet the key belongs to.</p></section><section id="keys"><h2>Access keys</h2>
 <p>A key lets your code or agent act as your wallet. Make and revoke keys on the <a href="/keys">Keys</a> page.</p>
 <ul>
 <li>A key looks like <code>vl_</code> followed by 48 characters.</li>
