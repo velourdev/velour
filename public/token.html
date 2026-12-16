@@ -54,7 +54,6 @@ h2{margin-top:56px;padding-bottom:12px;border-bottom:1px solid var(--line);font-
 .split{height:8px;margin-top:16px;background:var(--line-2)}
 .split span{display:block;height:100%;background:var(--mark)}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;margin-top:20px;background:var(--line);border:1px solid var(--line)}
-.grid.two{grid-template-columns:repeat(2,1fr)}
 .grid div{padding:16px;background:var(--bg)}
 .cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
 .foot{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);font-size:12px;line-height:1.5;max-width:760px}
@@ -66,7 +65,7 @@ h2{margin-top:56px;padding-bottom:12px;border-bottom:1px solid var(--line);font-
   .ca.long{border-radius:22px}
   h2{margin-top:44px;font-size:23px}
   .facts div{grid-template-columns:1fr;gap:2px}
-  .flows,.grid,.grid.two{grid-template-columns:1fr}
+  .flows,.grid{grid-template-columns:1fr}
 }
 </style>
 </head>
@@ -98,18 +97,21 @@ h2{margin-top:56px;padding-bottom:12px;border-bottom:1px solid var(--line);font-
       <div><dt>Type</dt><dd>Utility token<small>Its use is access to credit inside Velour.</small></dd></div>
       <div><dt>Network</dt><dd>Robinhood Chain<small>Chain ID 4663</small></dd></div>
       <div><dt>Contract</dt><dd id="factCa"><span class="tba">TBA</span></dd></div>
-      <div><dt>Total supply</dt><dd><span class="tba">TBA</span></dd></div>
-      <div><dt>Allocation</dt><dd><span class="tba">TBA</span><small>Published here before launch, including anything held by the team.</small></dd></div>
+      <div><dt>Total supply</dt><dd>1,000,000,000<small>Fixed. No more can ever be minted.</small></dd></div>
+      <div><dt>Launch</dt><dd>On Pons<small>A public launchpad on Robinhood Chain. Everyone buys from the same pool.</small></dd></div>
+      <div><dt>Allocation</dt><dd>100% into the trading pool<small>No presale and no tokens set aside for the team.</small></dd></div>
+      <div><dt>Liquidity</dt><dd>Locked for good<small>Nobody can withdraw it, Velour included.</small></dd></div>
+      <div><dt>Trading fee</dt><dd>1% per trade<small>Pons keeps 30% of it and Velour gets 70%. The fee is fixed at launch.</small></dd></div>
       <div><dt>Launch date</dt><dd id="factLaunch"><span class="tba">TBA</span></dd></div>
     </dl>
   </section>
 
   <section>
     <h2>Tokenomics</h2>
-    <p class="lead">Two sources fill a daily pool of Velour credit. Wallets that hold $VELOUR share the pool by how much they hold.</p>
+    <p class="lead">Two sources fill a daily pool of Velour credit, and the split is fixed. Wallets that hold $VELOUR share the pool by how much they hold. The more Velour is used and $VELOUR is traded, the bigger the pool.</p>
     <div class="flows">
       <div><h3>Platform revenue</h3><strong data-rev>50%</strong><div class="split" aria-hidden="true"><span data-rev-bar style="width:50%"></span></div><p>of platform revenue goes to the pool. The rest stays with Velour.</p></div>
-      <div><h3>Creator trading fees</h3><strong data-fee>10%</strong><div class="split" aria-hidden="true"><span data-fee-bar style="width:10%"></span></div><p>of the creator fees from $VELOUR trading goes to the pool. The rest stays with Velour.</p></div>
+      <div><h3>Creator trading fees</h3><strong data-fee>10%</strong><div class="split" aria-hidden="true"><span data-fee-bar style="width:10%"></span></div><p>of the trading fees Velour earns from $VELOUR goes to the pool. The rest stays with Velour.</p></div>
     </div>
     <dl class="facts">
       <div><dt>Paid in</dt><dd>Velour credit, never money or tokens</dd></div>
@@ -129,16 +131,6 @@ h2{margin-top:56px;padding-bottom:12px;border-bottom:1px solid var(--line);font-
       <div><h3>Use</h3><p>Spend the credit on any model, in the chat, through the API or from your own agents.</p></div>
     </div>
     <div class="cta"><a class="btn go" href="/earn">SEE EARN</a><a class="btn quiet" href="https://docs.velour.sh/#earn">READ THE RULES</a></div>
-  </section>
-
-  <section>
-    <h2>What it is not</h2>
-    <div class="grid two">
-      <div><h3>Not a share in Velour</h3><p>$VELOUR gives no ownership, no vote and no claim on company profits.</p></div>
-      <div><h3>Not a promise of return</h3><p>The pool changes every day and can be zero. No rate and no price is promised.</p></div>
-      <div><h3>Not cash</h3><p>Credit can only be spent on Velour. It cannot be sold, transferred or withdrawn.</p></div>
-      <div><h3>Not required</h3><p>You can use every model without the token. Start as a guest or pay with USDG.</p></div>
-    </div>
   </section>
 
   <p class="foot dim">This page explains how the token works on Velour. It is not financial advice or an offer to sell anything. Tokens can lose all their value. Check the rules where you live before you buy one.</p>
