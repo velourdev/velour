@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>$VELOUR | Velour</title>
-<meta name="description" content="The utility token of Velour, launching on Robinhood Chain. Hold it and claim credit to use on any model.">
+<meta name="description" content="The utility token of Velour, live on Robinhood Chain. Hold it and claim credit to use on any model.">
 <link rel="canonical" href="https://velour.sh/token">
 <meta name="theme-color" content="#0D0B0B">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -12,7 +12,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Velour">
 <meta property="og:title" content="$VELOUR | Velour">
-<meta property="og:description" content="The utility token of Velour, launching on Robinhood Chain. Hold it and claim credit to use on any model.">
+<meta property="og:description" content="The utility token of Velour, live on Robinhood Chain. Hold it and claim credit to use on any model.">
 <meta property="og:url" content="https://velour.sh/token">
 <meta property="og:image" content="https://velour.sh/assets/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -21,7 +21,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@useVelour">
 <meta name="twitter:title" content="$VELOUR | Velour">
-<meta name="twitter:description" content="The utility token of Velour, launching on Robinhood Chain. Hold it and claim credit to use on any model.">
+<meta name="twitter:description" content="The utility token of Velour, live on Robinhood Chain. Hold it and claim credit to use on any model.">
 <meta name="twitter:image" content="https://velour.sh/assets/og.jpg">
 <link rel="stylesheet" href="/app.css">
 <style>
@@ -85,9 +85,9 @@ h2{margin-top:56px;padding-bottom:12px;border-bottom:1px solid var(--line);font-
 <main>
   <section class="head">
     <h1>$VELOUR</h1>
-    <p>The utility token of Velour, launching on Robinhood Chain. Hold it and claim credit you can spend on any model.</p>
+    <p>The utility token of Velour, live on Robinhood Chain. Hold it and claim credit you can spend on any model.</p>
     <button class="ca" id="ca" type="button" aria-disabled="true" aria-live="polite"><i>CA</i><b id="caText">TBA</b><em id="caDo">SOON</em></button>
-    <p class="warn" id="warn">The token is not live yet. Any contract address you see before it appears here is not ours.</p>
+    <p class="warn" id="warn">Only trust the contract address shown on this page.</p>
   </section>
 
   <section>
@@ -160,7 +160,7 @@ fetch('/api/earn').then(r => r.json()).then(d => {
   $('warn').replaceChildren('This is the only $VELOUR contract. ', link, '.');
   $('factCa').textContent = address;
   $('factCa').style.overflowWrap = 'anywhere';
-  $('factLaunch').textContent = 'Live';
+  $('factLaunch').textContent = '17 December 2026';
   $('factMin').textContent = Number(d.min).toLocaleString('en-US') + ' $VELOUR';
   const pc = n => Math.round(n * 100) + '%';
   all('[data-rev]', e => { e.textContent = pc(d.revenueShare); });

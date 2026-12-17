@@ -24,7 +24,7 @@ Velour is a single place to find and run open, uncensored AI models.
 - **Run**: one account, one balance and one API across every hosted model.
 - **Run locally**: download open models and run them on your own Mac with the [Velour CLI](https://github.com/velourdev/cli).
 - **Pay as you go**: top up with USDG on Robinhood Chain, from $1, with no gas to pay. Models are charged at cost, with no markup.
-- **Earn**: holders of $VELOUR will claim credit from a daily pool once the token is live.
+- **Earn**: holders of $VELOUR claim credit from a daily pool.
 
 ## Status
 
@@ -32,7 +32,7 @@ Live at [velour.sh](https://velour.sh). Chat as a guest, or connect a wallet for
 
 Sign-in is by wallet on Robinhood Chain. Signing is free and sends no transaction.
 
-$VELOUR is not live yet. Its contract address will be posted at [velour.sh/token](https://velour.sh/token) first.
+$VELOUR is live on Robinhood Chain. The only contract address is `0x6ec991f45a2f16b87c98a7388afebe9b1ee66f1a`, also shown at [velour.sh/token](https://velour.sh/token).
 
 Full guide: [docs.velour.sh](https://docs.velour.sh). MCP server: [velourdev/mcp](https://github.com/velourdev/mcp). CLI for running open models on your own Mac: [velourdev/cli](https://github.com/velourdev/cli).
 

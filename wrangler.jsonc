@@ -40,9 +40,9 @@
     // Chain calls go to Alchemy first (the ALCHEMY_KEY secret), then these, then TOKEN_RPC, which turns away most
     // contract reads coming from Workers.
     "BACKUP_RPC": "https://robinhood.api.pocket.network,https://robinhood.drpc.org,https://robinhood.rpc.blxrbdn.com",
-    "TOKEN_ADDRESS": "",
-    "TOKEN_START_BLOCK": "",
-    "TOKEN_EXCLUDE": "",
+    "TOKEN_ADDRESS": "0x6ec991f45a2f16b87c98a7388afebe9b1ee66f1a",
+    "TOKEN_START_BLOCK": "140346737",
+    "TOKEN_EXCLUDE": "0xa55dfa4687e9739b866cf1739b9989aadd87605d",
     "MARKUP": "0",
     "TREASURY_ADDRESS": "0x8Da745DFa9726040983D2CeBCC4dF51cB91857dc",
     "TOPUP_MIN_USD": "1",
