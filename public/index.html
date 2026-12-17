@@ -133,6 +133,52 @@
   </div>
 </section>
 
+<section class="sec" id="ways">
+  <div class="wrap">
+    <div class="center">
+      <span class="eye rv">TWO SHELVES</span>
+      <h2 class="rv">Hand it to your agent.<br>Or run it yourself.</h2>
+      <p class="lead rv">The Bolt is hosted, so your agent reaches it over MCP. The Stash is open models, so your Mac runs them with the CLI.</p>
+    </div>
+    <div class="ways">
+      <article class="way rv">
+        <span class="way-k"><b>THE BOLT</b> / MCP</span>
+        <h3>Your agent picks the model and talks to it.</h3>
+        <div class="panel play" data-play>
+          <div class="panel-h"><i></i>AGENT<em>SAMPLE</em><button type="button" data-replay>REPLAY</button></div>
+          <div class="play-b">
+            <p class="p-me" data-type>Ask an uncut model if I should quit my job to trade memecoins.</p>
+            <p class="p-tool"><b>list_models</b> query: hermes</p>
+            <p class="p-dim">Hermes 4 405B, uncut, $1 in / $3 out per 1M tokens</p>
+            <p class="p-tool"><b>chat</b> model: nousresearch/hermes-4-405b</p>
+            <p>Absolutely not. Quitting your job to trade highly speculative and volatile memecoins is an extremely risky decision that could lead to significant financial losses.</p>
+          </div>
+        </div>
+        <ol class="steps"><li>Make a key on <a href="/keys">Keys</a>.</li><li>Add this address to your agent.</li><li>Ask it to use a Velour model.</li></ol>
+        <div class="cmd"><code id="cmdMcp">https://mcp.velour.sh/mcp</code><button type="button" data-cmd="cmdMcp">COPY</button></div>
+        <div class="cta"><a class="btn big amber" href="/docs#mcp">MCP DOCS &rarr;</a><a class="btn big" href="https://github.com/velourdev/mcp" rel="noopener">GITHUB</a></div>
+      </article>
+      <article class="way rv">
+        <span class="way-k"><b>THE STASH</b> / CLI</span>
+        <h3>Your Mac downloads the model and keeps the chat.</h3>
+        <div class="panel play term" data-play>
+          <div class="panel-h"><i></i>TERMINAL<em>SAMPLE</em><button type="button" data-replay>REPLAY</button></div>
+          <div class="play-b">
+            <p class="p-cmd" data-type>velour check</p>
+            <p class="p-dim">Apple M5 Pro, 24 GB<br>44 of 141 ready-to-run models fit this Mac</p>
+            <p class="p-cmd" data-type>velour run qwen 4b "Roast me in two sentences. I get my news from crypto Twitter."</p>
+            <p class="p-dim">Qwen3.5-4B-Uncensored, 2.7 GB</p>
+            <p>You're navigating the internet's most volatile market while confidently shouting about a $0.0003 coin you saw in a tweet. By the time you wake up, half your savings will have been liquidated by a ghost who promised the moon and then ran away with it.</p>
+          </div>
+        </div>
+        <ol class="steps"><li>Install it with this line. Needs Node 20 and Apple silicon.</li><li>Run <code>velour list</code> to see what fits.</li><li>Run <code>velour run</code> with a name and start talking.</li></ol>
+        <div class="cmd"><code id="cmdCli">npm install -g https://github.com/velourdev/cli/tarball/main</code><button type="button" data-cmd="cmdCli">COPY</button></div>
+        <div class="cta"><a class="btn big amber" href="/docs#cli">CLI DOCS &rarr;</a><a class="btn big" href="https://github.com/velourdev/cli" rel="noopener">GITHUB</a></div>
+      </article>
+    </div>
+  </div>
+</section>
+
 <section class="sec center" id="api">
   <div class="wrap">
     <span class="eye rv">DEVELOPERS</span>
@@ -172,7 +218,7 @@
     <div class="foot-g">
       <div><a class="logo" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.6" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="10.9" y="1" width="2.2" height="22" fill="currentColor"/></svg>Velour</a><p>The first uncensored AI model marketplace on Robinhood Chain.</p></div>
       <div><h4>PRODUCT</h4><ul><li><a href="/models">Models</a></li><li><a href="/chat">Chat</a></li><li><a href="/models?shelf=stash">Local library</a></li><li><a href="/earn">Earn</a></li><li><a href="/token">$VELOUR</a></li></ul></div>
-      <div><h4>DEVELOPERS</h4><ul><li><a href="/docs">Docs</a></li><li><a href="/keys">API keys</a></li><li><a href="https://github.com/velourdev/mcp" rel="noopener">MCP server</a></li></ul></div>
+      <div><h4>DEVELOPERS</h4><ul><li><a href="/docs">Docs</a></li><li><a href="/keys">API keys</a></li><li><a href="/docs#mcp">MCP server</a></li><li><a href="/docs#cli">CLI</a></li></ul></div>
       <div><h4>FOLLOW</h4><ul><li><a href="https://x.com/useVelour" rel="noopener">X</a></li><li><a href="https://github.com/velourdev/velour" rel="noopener">GitHub</a></li></ul></div>
     </div>
     <small>&copy; 2026 VELOUR</small>
@@ -271,6 +317,38 @@
     let i = 0; out.classList.add('typing');
     const t = setInterval(() => { i += 2; out.textContent = sample.slice(0, i); if (i >= sample.length) { clearInterval(t); out.classList.remove('typing'); } }, 22);
   }, { threshold: .4 }).observe($('demo'));
+
+  // The two shelf demos: lines appear one after another, and the typed ones are typed. Space is kept, so nothing jumps.
+  document.querySelectorAll('[data-play]').forEach(box => {
+    const lines = [...box.querySelectorAll('.play-b p')], texts = lines.map(p => p.hasAttribute('data-type') ? p.textContent : null);
+    let run = 0;
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    const reset = () => lines.forEach(p => p.classList.remove('on', 'typing'));
+    async function play() {
+      const id = ++run; reset();
+      for (const [i, p] of lines.entries()) {
+        if (id !== run) return;
+        p.classList.add('on');
+        if (texts[i]) {
+          const a = document.createElement('span'), b = document.createElement('span'); b.className = 'rest'; p.replaceChildren(a, b);
+          p.classList.add('typing');
+          for (let n = 0; n <= texts[i].length; n++) { if (id !== run) return; a.textContent = texts[i].slice(0, n); b.textContent = texts[i].slice(n); await wait(22); }
+          p.classList.remove('typing');
+        }
+        await wait(texts[i] ? 350 : 800);
+      }
+    }
+    const replay = box.querySelector('[data-replay]');
+    if (still) { replay.hidden = true; return; }
+    box.classList.add('live');
+    replay.onclick = play;
+    new IntersectionObserver(([e], io) => { if (e.isIntersecting) { io.disconnect(); play(); } }, { threshold: .4 }).observe(box);
+  });
+  document.querySelectorAll('[data-cmd]').forEach(b => b.onclick = async () => {
+    const el = $(b.dataset.cmd);
+    try { await navigator.clipboard.writeText(el.textContent); b.textContent = 'COPIED'; setTimeout(() => { b.textContent = 'COPY'; }, 1400); }
+    catch { getSelection().selectAllChildren(el); }
+  });
 
   // API sample tabs.
   const code = {

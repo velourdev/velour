@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Docs | Velour</title>
-<meta name="description" content="How to use Velour: guest chat, wallets and credit, access keys, the HTTP API and the MCP server.">
+<meta name="description" content="How to use Velour: guest chat, wallets and credit, access keys, the HTTP API, the MCP server and the CLI.">
 <link rel="canonical" href="https://docs.velour.sh/">
 <meta name="theme-color" content="#0D0B0B">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -12,7 +12,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Velour">
 <meta property="og:title" content="Docs | Velour">
-<meta property="og:description" content="How to use Velour: guest chat, wallets and credit, access keys, the HTTP API and the MCP server.">
+<meta property="og:description" content="How to use Velour: guest chat, wallets and credit, access keys, the HTTP API, the MCP server and the CLI.">
 <meta property="og:url" content="https://docs.velour.sh/">
 <meta property="og:image" content="https://velour.sh/assets/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -21,7 +21,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@useVelour">
 <meta name="twitter:title" content="Docs | Velour">
-<meta name="twitter:description" content="How to use Velour: guest chat, wallets and credit, access keys, the HTTP API and the MCP server.">
+<meta name="twitter:description" content="How to use Velour: guest chat, wallets and credit, access keys, the HTTP API, the MCP server and the CLI.">
 <meta name="twitter:image" content="https://velour.sh/assets/og.jpg">
 <link rel="stylesheet" href="/app.css">
 <style>
@@ -86,13 +86,13 @@ td:first-child{white-space:nowrap}
 </header>
 
 <div class="wrap">
-  <aside class="side" id="side" aria-label="Sections"><div class="grp"><span class="mono dim">Start</span><a href="#overview">Overview</a><a href="#quickstart">Quickstart</a></div><div class="grp"><span class="mono dim">Accounts</span><a href="#guests">Guests</a><a href="#wallets">Wallets</a><a href="#credit">Credit and pricing</a><a href="#addresses">Official addresses</a><a href="#keys">Access keys</a></div><div class="grp"><span class="mono dim">Token</span><a href="#token">$VELOUR</a><a href="#earn">Earn</a></div><div class="grp"><span class="mono dim">Local</span><a href="#local">Local library</a></div><div class="grp"><span class="mono dim">API</span><a href="#api">API basics</a><a href="#api-models">List models</a><a href="#api-account">Account</a><a href="#api-topup">Top up</a><a href="#api-chat">Chat completions</a><a href="#errors">Errors</a></div><div class="grp"><span class="mono dim">MCP</span><a href="#mcp">MCP server</a><a href="#mcp-hosted">Connect the hosted server</a><a href="#mcp-local">Run it locally</a><a href="#mcp-tools">Tool reference</a></div><div class="grp"><span class="mono dim">More</span><a href="#help">Help</a></div></aside>
+  <aside class="side" id="side" aria-label="Sections"><div class="grp"><span class="mono dim">Start</span><a href="#overview">Overview</a><a href="#quickstart">Quickstart</a></div><div class="grp"><span class="mono dim">Accounts</span><a href="#guests">Guests</a><a href="#wallets">Wallets</a><a href="#credit">Credit and pricing</a><a href="#addresses">Official addresses</a><a href="#keys">Access keys</a></div><div class="grp"><span class="mono dim">Token</span><a href="#token">$VELOUR</a><a href="#earn">Earn</a></div><div class="grp"><span class="mono dim">Local</span><a href="#local">Local library</a><a href="#cli">Velour CLI</a><a href="#cli-install">Install the CLI</a><a href="#cli-commands">CLI commands</a><a href="#cli-more">Local API and hosted models</a></div><div class="grp"><span class="mono dim">API</span><a href="#api">API basics</a><a href="#api-models">List models</a><a href="#api-account">Account</a><a href="#api-topup">Top up</a><a href="#api-chat">Chat completions</a><a href="#errors">Errors</a></div><div class="grp"><span class="mono dim">MCP</span><a href="#mcp">MCP server</a><a href="#mcp-hosted">Connect the hosted server</a><a href="#mcp-local">Run it locally</a><a href="#mcp-tools">Tool reference</a></div><div class="grp"><span class="mono dim">More</span><a href="#help">Help</a></div></aside>
   <main>
     <div class="head">
       <h1>Docs</h1>
       <p>Everything you need to use Velour: the chat, the API and the MCP server.</p>
     </div>
-    <div class="jump"><select id="jump" aria-label="Jump to section"><option value="overview">Overview</option><option value="quickstart">Quickstart</option><option value="guests">Guests</option><option value="wallets">Wallets</option><option value="credit">Credit and pricing</option><option value="addresses">Official addresses</option><option value="keys">Access keys</option><option value="token">$VELOUR</option><option value="earn">Earn</option><option value="local">Local library</option><option value="api">API basics</option><option value="api-models">List models</option><option value="api-account">Account</option><option value="api-topup">Top up</option><option value="api-chat">Chat completions</option><option value="errors">Errors</option><option value="mcp">MCP server</option><option value="mcp-hosted">Connect the hosted server</option><option value="mcp-local">Run it locally</option><option value="mcp-tools">Tool reference</option><option value="help">Help</option></select></div>
+    <div class="jump"><select id="jump" aria-label="Jump to section"><option value="overview">Overview</option><option value="quickstart">Quickstart</option><option value="guests">Guests</option><option value="wallets">Wallets</option><option value="credit">Credit and pricing</option><option value="addresses">Official addresses</option><option value="keys">Access keys</option><option value="token">$VELOUR</option><option value="earn">Earn</option><option value="local">Local library</option><option value="cli">Velour CLI</option><option value="cli-install">Install the CLI</option><option value="cli-commands">CLI commands</option><option value="cli-more">Local API and hosted models</option><option value="api">API basics</option><option value="api-models">List models</option><option value="api-account">Account</option><option value="api-topup">Top up</option><option value="api-chat">Chat completions</option><option value="errors">Errors</option><option value="mcp">MCP server</option><option value="mcp-hosted">Connect the hosted server</option><option value="mcp-local">Run it locally</option><option value="mcp-tools">Tool reference</option><option value="help">Help</option></select></div>
     <section id="overview"><h2>Overview</h2>
 <p>Velour is the first uncensored AI model marketplace on Robinhood Chain. One account reaches every model on it, in three ways:</p>
 <ul>
@@ -100,6 +100,7 @@ td:first-child{white-space:nowrap}
 <li><b>The API</b> at <code>https://api.velour.sh</code>, for your own code.</li>
 <li><b>The MCP server</b> at <code>https://mcp.velour.sh/mcp</code>, for agents.</li>
 </ul>
+<p>To run open models on your own Mac instead, use <a href="#cli">the Velour CLI</a>.</p>
 <p>Models marked <b>uncut</b> are built to answer without refusing (abliterated, or tuned that way by their maker) and passed our refusal test, a small set of prompts run again every two weeks. Models marked <b>permissive</b> are mainstream models that answered those prompts but keep their safety training. Models marked <b>guarded</b> refused or softened at least one of them. Models marked <b>moderated</b> are filtered by whoever hosts them. Anything not tested yet says so.</p></section><section id="quickstart"><h2>Quickstart</h2>
 <ol>
 <li><b>Try it as a guest.</b> Open <a href="/chat">the chat</a>. No sign-up. You get 10 messages on the low-cost models.</li>
@@ -147,9 +148,29 @@ td:first-child{white-space:nowrap}
 <p>Claimed credit is ordinary Velour credit. It works in the chat, the API and the MCP server. It cannot be transferred, sold or cashed out.</p>
 <p>The split is fixed: 50% of platform revenue and 10% of creator trading fees. The size of the pool follows what those bring in each day. Shares are paid as Velour credit only, never as money or tokens.</p></section><section id="local"><h2>Local library</h2>
 <p><a href="/models?shelf=stash">The Stash</a> lists open models with the guard rails taken out that you can run on your own machine. It shows what is trending right now, and it needs no wallet, key or credit because nothing runs through Velour.</p>
-<p>Models marked <b>ready to run</b> ship as GGUF. With <a href="https://ollama.com" rel="noopener" target="_blank">Ollama</a> installed, copy the command on the card and run it:</p>
-<div class="code"><pre id="cl1">ollama run hf.co/MAKER/MODEL</pre><button type="button" data-copy="cl1">COPY</button></div>
-<p>The list is read from Hugging Face and refreshed every half hour. Velour does not host these files. Each model belongs to its maker and has its own licence, so read the model card first. Bigger models need more memory: as a rough guide, a 4-bit GGUF needs a little over half a gigabyte of memory per billion parameters.</p></section><section id="api"><h2>API basics</h2>
+<p>Models marked <b>ready to run</b> work with <a href="#cli">the Velour CLI</a>. Install it once, then copy the command on any card and run it:</p>
+<div class="code"><pre id="cl1">velour run MAKER/MODEL</pre><button type="button" data-copy="cl1">COPY</button></div>
+<p>The CLI runs on Macs with Apple silicon for now. On Windows or Linux, any app that opens GGUF files can use the same models from the maker's page, linked as the source on each model.</p>
+<p>The list is read from Hugging Face and refreshed every half hour. Velour does not host these files. Each model belongs to its maker and has its own licence, so read the model card first. Bigger models need more memory: as a rough guide, a 4-bit GGUF needs a little over half a gigabyte of memory per billion parameters.</p></section><section id="cli"><h2>Velour CLI</h2>
+<p>The CLI finds, downloads and runs models from <a href="/models?shelf=stash">the Stash</a> on your own machine. It shows which ones fit your Mac before you download anything. Local chats stay on your machine, and it needs no wallet, key or credit.</p>
+<p>This is an early version for Macs with Apple silicon. It chats in text only for now, also with models that can read images. The code is on <a href="https://github.com/velourdev/cli" rel="noopener">GitHub</a>.</p></section><section id="cli-install"><h2>Install the CLI</h2>
+<p>You need Node 20 or newer.</p>
+<div class="code"><pre id="cli1">npm install -g https://github.com/velourdev/cli/tarball/main</pre><button type="button" data-copy="cli1">COPY</button></div>
+<p>Then see what your Mac can run, and start a chat:</p>
+<div class="code"><pre id="cli2">velour check
+velour list
+velour run qwen 9b</pre><button type="button" data-copy="cli2">COPY</button></div>
+<p>Part of a name is enough. You see the exact model, its size and its licence, and nothing downloads until you say yes. A stopped download continues where it left off.</p></section><section id="cli-commands"><h2>CLI commands</h2>
+<div class="tw"><table><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>velour check</code></td><td>Shows what this Mac can run</td></tr><tr><td><code>velour list [words]</code></td><td>Models in the Stash that fit. Add <code>--all</code> to see the ones that are too big.</td></tr><tr><td><code>velour run MODEL</code></td><td>Downloads the model if needed, then opens a chat</td></tr><tr><td><code>velour run MODEL "text"</code></td><td>Asks one thing and leaves</td></tr><tr><td><code>velour pull MODEL</code></td><td>Downloads only</td></tr><tr><td><code>velour serve MODEL</code></td><td>Runs a local API for your own apps</td></tr><tr><td><code>velour installed</code></td><td>Models on this Mac</td></tr><tr><td><code>velour rm MODEL</code></td><td>Deletes a model</td></tr></tbody></table></div>
+<p>In a chat, <code>/clear</code> starts over, <code>/bye</code> leaves and Ctrl+C stops a reply.</p>
+<div class="tw"><table><thead><tr><th>Option</th><th>What it does</th></tr></thead><tbody><tr><td><code>--quant Q5_K_M</code></td><td>Choose a version of the model. By default you get the usual 4-bit one, or a smaller one if memory is short.</td></tr><tr><td><code>--context 16384</code></td><td>How much of the chat the model remembers, in tokens. Default 8192.</td></tr><tr><td><code>--think</code></td><td>Lets the model think before it answers. Slower, and off by default.</td></tr><tr><td><code>--port 8686</code></td><td>Port for <code>velour serve</code></td></tr><tr><td><code>--cloud</code></td><td>Runs a hosted model instead, with your access key</td></tr><tr><td><code>--yes</code></td><td>Does not ask before downloading or deleting</td></tr></tbody></table></div></section><section id="cli-more"><h2>Local API and hosted models</h2>
+<p><code>velour serve</code> gives your own apps a local address in the chat completions format. It listens on your machine only and prints the key to use.</p>
+<div class="code"><pre id="cli3">velour serve qwen 9b</pre><button type="button" data-copy="cli3">COPY</button></div>
+<p>When a model is too big for your Mac, run a hosted one from the same tool. These messages go to Velour and use your credit. Make a key on <a href="/keys">Keys</a> first.</p>
+<div class="code"><pre id="cli4">export VELOUR_API_KEY=YOUR_KEY
+velour run thedrummer/cydonia-24b-v4.1 --cloud</pre><button type="button" data-copy="cli4">COPY</button></div>
+<p>Model files come straight from each maker on Hugging Face, and each one is checked against its published checksum. Models run on <a href="https://github.com/ggml-org/llama.cpp" rel="noopener" target="_blank">llama.cpp</a>. Everything is kept in <code>~/.velour</code>; delete that folder to remove it all.</p>
+<p>Makers call these models uncensored. Velour has not tested the local versions yet, so the uncut mark covers hosted models only.</p></section><section id="api"><h2>API basics</h2>
 <p>Base address:</p>
 <div class="code"><pre id="c4">https://api.velour.sh</pre><button type="button" data-copy="c4">COPY</button></div>
 <p>Requests and replies are JSON. Every endpoint except <code>GET /v1/models</code> needs an access key. The API can be called from a browser on any site.</p>

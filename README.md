@@ -33,7 +33,7 @@ Sign-in is by wallet on Robinhood Chain. Signing is free and sends no transactio
 
 $VELOUR is not live yet. Its contract address will be posted at [velour.sh/token](https://velour.sh/token) first.
 
-Full guide: [docs.velour.sh](https://docs.velour.sh). MCP server: [velourdev/mcp](https://github.com/velourdev/mcp).
+Full guide: [docs.velour.sh](https://docs.velour.sh). MCP server: [velourdev/mcp](https://github.com/velourdev/mcp). CLI for running open models on your own Mac: [velourdev/cli](https://github.com/velourdev/cli).
 
 ## Stack
 

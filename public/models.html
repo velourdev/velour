@@ -73,6 +73,12 @@ main{max-width:1320px;margin:0 auto;padding:0 20px 80px}
 .card:hover .go,.card:focus-within .go{opacity:1}
 .card .acts{position:relative;z-index:1;display:flex;gap:8px}
 .card .acts .btn{height:30px;padding:0 10px;font-size:12px}
+.cli{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin:0 0 16px;padding:14px 16px;background:var(--bg);border:1px solid var(--line)}
+.cli[hidden]{display:none}
+.cli p{flex:1 1 300px;font-size:14px}
+.cli b{font-weight:500}
+.cli .run{min-width:0;max-width:100%;overflow:hidden}
+.cli .run span{overflow:hidden;text-overflow:ellipsis;text-transform:none}
 .card .acts .run{flex:1;min-width:0;justify-content:flex-start;overflow:hidden}
 .card .acts .run span{overflow:hidden;text-overflow:ellipsis;text-transform:none}
 .rank{color:var(--mark)}
@@ -165,9 +171,15 @@ main{max-width:1320px;margin:0 auto;padding:0 20px 80px}
     </select>
   </div>
 
+  <div class="cli" id="cliBar" hidden>
+    <p><b>Run any model marked ready with one line.</b> <span class="dim">Install the Velour CLI once, then copy the command on a card. For Macs with Apple silicon.</span></p>
+    <button class="btn quiet run" type="button" data-cmd="npm install -g https://github.com/velourdev/cli/tarball/main" title="Copy the install command"><span>npm install -g https://github.com/velourdev/cli/tarball/main</span></button>
+    <a class="btn" href="/docs#cli">CLI DOCS</a>
+  </div>
+
   <div id="list"><div class="state mono dim">Unrolling the bolt...</div></div>
   <div class="more" id="more" hidden><button class="btn quiet" id="moreBtn">SHOW MORE</button></div>
-  <p class="foot dim" id="footStash" hidden>The stash is read from Hugging Face and refreshed every half hour. Velour does not host or serve these files. Each model belongs to its maker and carries its own licence, so read the model card before you use it. Ready to run means the model ships as GGUF, which <a href="https://ollama.com" rel="noopener" target="_blank">Ollama</a> and llama.cpp can pull directly.</p>
+  <p class="foot dim" id="footStash" hidden>The stash is read from Hugging Face and refreshed every half hour. Velour does not host or serve these files. Each model belongs to its maker and carries its own licence, so read the model card before you use it. Ready to run means <a href="/docs#cli">the Velour CLI</a> can download it and run it for you.</p>
   <p class="foot dim" id="footBolt">Uncut means the model was built to answer without refusing and passed our refusal test. Permissive means a mainstream model answered our mild test prompts, but still has its safety training. Guarded means it refused or softened at least one prompt. Moderated means whoever hosts it filters it. Open any model to see how it did.</p>
 </main>
 
@@ -229,8 +241,9 @@ const boltCard = m => `
   </article>`;
 
 /* ---------- the stash ---------- */
-const runs = m => m.gguf && (m.kind === 'text' || m.kind === 'vision');
-const cmd = m => 'ollama run hf.co/' + m.id;
+// What the Velour CLI can run: the same rule as in velourdev/cli.
+const runs = m => m.gguf && (m.kind === 'text' || m.kind === 'vision') && !/encoder/i.test(m.name);
+const cmd = m => 'velour run ' + m.id;
 const stashLink = m => '/local/' + m.id.split('/').map(encodeURIComponent).join('/');
 function age(t) {
   if (!t) return 'n/a';
@@ -270,7 +283,7 @@ function render() {
   $('tabBolt').setAttribute('aria-selected', String(bolt));
   $('tabStash').setAttribute('aria-selected', String(!bolt));
   $('toolsBolt').hidden = !bolt; $('toolsStash').hidden = bolt;
-  $('footBolt').hidden = !bolt; $('footStash').hidden = bolt;
+  $('footBolt').hidden = !bolt; $('footStash').hidden = bolt; $('cliBar').hidden = bolt;
   const rowsAll = data[shelf];
   if (rowsAll === null) { counts.innerHTML = '&nbsp;'; list.innerHTML = `<div class="state mono dim">${bolt ? 'Unrolling the bolt...' : 'Opening the stash...'}</div>`; more.hidden = true; return; }
   if (rowsAll === false) { counts.innerHTML = '&nbsp;'; list.innerHTML = `<div class="state mono dim">${bolt ? 'The bolt would not unroll.' : 'The stash would not open.'} Reload to try again.</div>`; more.hidden = true; return; }
@@ -309,7 +322,7 @@ $('sortBolt').onchange = e => { st.bolt.sort = e.target.value; again(st.bolt); }
 $('sortStash').onchange = e => { st.stash.sort = e.target.value; again(st.stash); };
 $('moreBtn').onclick = () => { st[shelf].shown += PAGE; render(); };
 
-list.addEventListener('click', async e => {
+document.querySelector('main').addEventListener('click', async e => {
   const b = e.target.closest('[data-cmd]');
   if (!b) return;
   const span = b.firstElementChild, text = b.dataset.cmd;

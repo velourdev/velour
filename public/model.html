@@ -36,7 +36,7 @@ main{max-width:1120px;margin:0 auto;padding:0 20px 90px}
 .hd .id b{font-weight:400;color:var(--dim)}
 .hd .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:40px;padding-top:34px}
-.blk{padding-bottom:34px}
+.blk{padding-bottom:34px;scroll-margin-top:80px}
 .blk h2{display:flex;align-items:center;gap:9px;margin-bottom:14px;font-family:var(--mono);font-weight:400;font-size:12px;letter-spacing:-.02em;text-transform:uppercase;color:var(--dim)}
 .blk h2::before{content:"";width:7px;height:7px;background:var(--mark)}
 .about{font-size:17px;line-height:1.45;max-width:64ch}
@@ -205,13 +205,13 @@ const WORDS = [
 function stash(m) {
   document.title = `${m.name} by ${m.author} | Velour`;
   const hf = 'https://huggingface.co/' + m.id;
-  const runs = m.gguf && (m.kind === 'text' || m.kind === 'vision');
-  const cmd = 'ollama run hf.co/' + m.id;
+  const runs = m.gguf && (m.kind === 'text' || m.kind === 'vision') && !/encoder/i.test(m.name);
+  const cmd = 'velour run ' + m.id, install = 'npm install -g https://github.com/velourdev/cli/tarball/main';
   const good = WORDS.filter(w => w[0].test(m.id)).map(w => [w[1], w[2]]);
   if (m.base) good.push(['Built on ' + m.base.split('/')[1], 'It inherits what its base model is good at. Read the base model card for its strengths.']);
   if (m.kind === 'vision') good.push(['Reads images', 'Takes pictures as input alongside text.']);
   if (m.kind === 'image' || m.kind === 'video' || m.kind === 'audio') good.push(['Makes ' + m.kind, `Produces ${m.kind}, not text.`]);
-  if (runs) good.push(['Ready to run', 'Ships as GGUF, so Ollama and llama.cpp can pull it in one line.']);
+  if (runs) good.push(['Ready to run', 'The Velour CLI downloads it and runs it in one line.']);
   const b = parseFloat(m.size);
   if (m.size && /B$/.test(m.size)) good.push(b <= 9 ? ['Runs on a laptop', `${m.size} parameters fits most recent laptops when quantized.`]
     : b <= 40 ? ['Needs a strong GPU', `${m.size} parameters wants roughly 16 to 32 GB of memory when quantized.`]
@@ -222,26 +222,30 @@ function stash(m) {
     <div class="who mono"><span class="dim">${esc(m.author)}</span><span class="badge${runs ? '' : ' off'}"><i class="sq"></i>${runs ? 'Ready to run' : m.gguf ? 'GGUF' : 'Weights'}</span><span class="dim">Runs on your machine</span></div>
     <h1>${esc(m.name)}</h1>
     <div class="id"><b>ID</b><span>${esc(m.id)}</span>${copyBtn(m.id)}</div>
-    <div class="acts"><a class="btn go" href="${hf}" target="_blank" rel="noopener">OPEN THE MODEL CARD &nearr;</a><a class="btn quiet" href="/models">TRY A HOSTED MODEL</a></div>
+    <div class="acts">${runs ? '<a class="btn go" href="#run">RUN IT ON YOUR MAC &darr;</a>' : ''}<a class="btn ${runs ? 'quiet' : 'go'}" href="/models">TRY A HOSTED MODEL</a></div>
   </header>
   <div class="cols">
     <div>
+      ${runs ? `<section class="blk" id="run"><h2>Run it on your Mac</h2>
+        <p class="note" style="margin:0 0 8px">First time only: install the Velour CLI.</p><div class="code"><pre>${esc(install)}</pre>${copyBtn(install)}</div>
+        <p class="note" style="margin:16px 0 8px">Then run this model.</p><div class="code"><pre>${esc(cmd)}</pre>${copyBtn(cmd)}</div>
+        <p class="note">It checks that the model fits your memory and shows the size before it downloads. Needs a Mac with Apple silicon and Node 20.${m.kind === 'vision' ? ' The CLI chats in text only for now, so it will not read images yet.' : ''} <a href="/docs#cli" style="text-decoration:underline;text-underline-offset:3px">Read the CLI docs</a>.</p></section>` : ''}
       <section class="blk"><h2>What it is</h2><p class="about">${m.base ? `An open model cut from ${esc(m.base)}` : 'An open model'} by ${esc(m.author)}, with the guard rails taken out. You download it and run it yourself, so nothing passes through Velour: no wallet, no key, no meter.</p></section>
       ${good.length ? `<section class="blk"><h2>What to expect</h2><div class="good">${good.map(g => `<div><b>${esc(g[0])}</b><span>${esc(g[1])}</span></div>`).join('')}</div>
         <p class="note">Read from the model's name, tags and size. We have not run this one ourselves.</p></section>` : ''}
-      ${runs ? `<section class="blk"><h2>Run it</h2><div class="code"><pre>${esc(cmd)}</pre>${copyBtn(cmd)}</div><p class="note">Needs <a href="https://ollama.com" target="_blank" rel="noopener" style="text-decoration:underline;text-underline-offset:3px">Ollama</a> installed. llama.cpp can pull the same files.</p></section>` : ''}
     </div>
     <aside class="side">
       <dl>
         ${row('Size', m.size ? esc(m.size) + ' parameters' : 'n/a')}
         ${row('Type', esc(m.kind))}
-        ${row('Base', m.base ? `<a href="https://huggingface.co/${esc(m.base)}" target="_blank" rel="noopener">${esc(m.base)}</a>` : 'Not listed')}
-        ${row('Licence', m.license ? esc(m.license) : 'See model card')}
+        ${row('Base', m.base ? esc(m.base) : 'Not listed')}
+        ${row('Licence', m.license ? esc(m.license) : 'Not stated')}
         ${row('Context', m.context ? ctx(m.context) : 'n/a')}
         ${row('Pulls', num(m.downloads))}
         ${row('Likes', num(m.likes))}
         ${row('Published', day(m.created))}
         ${row('Updated', day(m.updated))}
+        ${row('Source', `<a href="${hf}" target="_blank" rel="noopener">Maker's page</a>`)}
       </dl>
     </aside>
   </div>`;
