@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.png" alt="Velour" width="100%">
+  <img src="https://cdn.jsdelivr.net/gh/velourdev/velour@main/assets/banner.png" alt="Velour" width="100%">
 </p>
 
 <h1 align="center">Velour</h1>
