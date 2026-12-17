@@ -342,7 +342,7 @@ print(res.json()["choices"][0]["message"]["content"])`,
       marquee([...count].sort((a, b) => b[1] - a[1]).slice(0, 28).map(x => x[0]));
       if (firstList || !models.some(m => m.id === model)) {
         const last = recall();
-        const first = uncut.find(m => m.outputs.length === 1) || models[0];
+        const first = uncut.find(m => m.guest) || uncut.find(m => m.outputs.length === 1) || models[0];
         setModel(models.some(m => m.id === last) ? last : first ? first.id : '');
       } else setModel(model);
       if (!panel.hidden) renderOpts();

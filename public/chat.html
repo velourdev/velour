@@ -250,7 +250,7 @@ function label(id) { const m = byId.get(id); return m ? m.name : id; }
 function bubble(m, live) {
   if (m.role === 'user') return `<div class="msg user"><div class="body">${esc(m.content)}</div></div>`;
   const imgs = (m.images || []).map(u => `<img src="${esc(u)}" alt="Generated image">`).join('');
-  return `<div class="msg bot"><div class="who mono dim"><i class="sq"></i>${esc(label(m.model || model))}</div>
+  return `<div class="msg bot"><div class="who mono dim"><i class="sq"></i>${esc(label(m.model || model))}${m.busy ? ` · ${esc(label(m.busy))} was busy` : ''}</div>
     <div class="body">${imgs}${md(m.content)}${live ? '<i class="cursor"></i>' : ''}</div></div>`;
 }
 
@@ -460,6 +460,9 @@ $('form').addEventListener('submit', async e => {
         if (j.code === 'guest_limit' || j.code === 'guest_model') { unsent = true; window.Velour.open(who && who.address ? '' : msg); } } catch {}
       throw new Error(msg);
     }
+    // When the chosen model is busy, another uncut one answers a guest.
+    const used = res.headers.get('x-velour-model');
+    if (used && used !== reply.model) { reply.busy = reply.model; reply.model = used; }
     const reader = res.body.getReader();
     const dec = new TextDecoder();
     let buf = '';
@@ -530,6 +533,7 @@ function startModels() {
   try { pending = JSON.parse(sessionStorage.getItem('velour.pending.v1')); sessionStorage.removeItem('velour.pending.v1'); } catch {}
   if (pending && typeof pending.text === 'string' && pending.text.trim()) {
     if (byId.has(pending.model)) setModel(pending.model);
+    fitModel();
     input.value = pending.text;
     $('form').requestSubmit();
   }

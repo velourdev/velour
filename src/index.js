@@ -26,6 +26,9 @@ const GUEST_COOKIE = 'velour_guest';
 const GUEST_TTL = 365 * 24 * 3600;
 const GUEST_MAX_IN = 0.15;       // USD per 1M tokens: the most a guest model may cost
 const GUEST_MAX_OUT = 0.6;
+// Uncut models that answer guests when the chosen one is busy, in this order. The first is open to guests
+// even though it costs a little more than the limit above, because it holds up when many people write at once.
+const GUEST_BACKUP = ['cognitivecomputations/dolphin-mistral-24b-venice-edition', 'sao10k/l3-lunaris-8b', 'gryphe/mythomax-l2-13b'];
 const GUEST_OUTPUT_TOKENS = 1024;
 const GUEST_MAX_CHARS = 24_000;
 // Uncut is about how a model was built, not only how it behaves on a mild test. These makers train or cut
@@ -421,7 +424,7 @@ async function listModels(url, env, ctx) {
   if (!env.UPSTREAM_URL) return json({ error: 'The model list is not configured yet.' }, 503);
   const cache = caches.default;
   const lite = url.searchParams.get('lite') === '1';
-  const key = new Request(url.origin + '/api/models?v=9' + (lite ? '&lite=1' : ''));
+  const key = new Request(url.origin + '/api/models?v=10' + (lite ? '&lite=1' : ''));
   const hit = await cache.match(key);
   if (hit) return hit;
 
@@ -619,7 +622,7 @@ function slim(m, host, up = 0) {
     priceOut,
     priceRequest: Math.max(0, Number(pricing.request) || 0) * (1 + up),
     free: priceIn === 0 && priceOut === 0 && !(Number(pricing.request) > 0),
-    guest: priceIn != null && priceOut != null && perMillion(pricing.prompt, 0) <= GUEST_MAX_IN && perMillion(pricing.completion, 0) <= GUEST_MAX_OUT &&
+    guest: priceIn != null && priceOut != null && (perMillion(pricing.prompt, 0) <= GUEST_MAX_IN && perMillion(pricing.completion, 0) <= GUEST_MAX_OUT || m.id === GUEST_BACKUP[0]) &&
       Array.isArray(arch.output_modalities) && arch.output_modalities.length === 1 && arch.output_modalities[0] === 'text',
   };
 }
@@ -661,13 +664,14 @@ async function chat(request, url, env, ctx) {
   }
   if (chars > (guest ? GUEST_MAX_CHARS : MAX_CHARS)) return json({ error: 'This thread is too long. Start a new one.' }, 413);
 
-  let spend = null;
+  let spend = null, backups = [];
   if (guest) {
     const allowed = await guestModelIds(url, env, ctx);
     if (!allowed) return json({ error: 'The model list is unavailable right now.' }, 502);
     if (!allowed.has(model)) {
       return json({ error: 'Guests can use the low-cost models. Connect a wallet to open the full catalogue.', code: 'guest_model' }, 403);
     }
+    backups = GUEST_BACKUP.filter(id => id !== model && allowed.has(id));
     spend = await guestSpend(request, env, guest);
     if (spend.refused) {
       const waiting = spend.refused === 'ip'
@@ -684,15 +688,19 @@ async function chat(request, url, env, ctx) {
   }
   const release = () => held.id && finish(env, held.id, { cost: 0 });
 
-  let upstream;
-  try { upstream = await fetch(env.UPSTREAM_URL + '/chat/completions', {
-    method: 'POST',
-    headers: {
-      authorization: `Bearer ${env.UPSTREAM_API_KEY}`,
-      'content-type': 'application/json',
-    },
-    body: JSON.stringify({ model, messages, stream: true, max_tokens: held.maxTokens, usage: { include: true }, ...held.route }),
-  }); } catch (err) { await release(); if (guest) await guestRefund(env, guest, spend); throw err; }
+  // A guest whose model is busy gets the next one that is free. A wallet pays for the model it picked, so
+  // that one is only asked again.
+  let upstream, used = model;
+  try {
+    const ask = id => complete(env, { model: id, messages, stream: true, max_tokens: held.maxTokens, usage: { include: true }, ...held.route }, guest ? 0 : 1);
+    upstream = await ask(model);
+    for (const id of backups) {
+      if (!busy(upstream.status)) break;
+      await upstream.body?.cancel();
+      upstream = await ask(id);
+      used = id;
+    }
+  } catch (err) { await release(); if (guest) await guestRefund(env, guest, spend); throw err; }
 
   if (!upstream.ok || !upstream.body) {
     if (guest) await guestRefund(env, guest, spend);
@@ -723,8 +731,25 @@ async function chat(request, url, env, ctx) {
       'content-type': 'text/event-stream; charset=utf-8',
       'cache-control': 'no-cache, no-transform',
       'x-accel-buffering': 'no',
+      'x-velour-model': used,
     },
   });
+}
+
+const busy = status => status === 408 || status === 429 || status >= 500;
+
+// Asks for a reply. A busy model is asked again after a short wait, up to `retries` times.
+async function complete(env, body, retries = 0) {
+  for (let i = 0; ; i++) {
+    const res = await fetch(env.UPSTREAM_URL + '/chat/completions', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${env.UPSTREAM_API_KEY}`, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (res.status !== 429 || i >= retries) return res;
+    await res.body?.cancel();
+    await new Promise(r => setTimeout(r, 800));
+  }
 }
 
 /* ---------- keeping the upstream out of what visitors see ---------- */
@@ -956,11 +981,7 @@ async function apiChat(request, url, env, ctx, address) {
 async function collect(env, hold, body) {
   let gen = null, cost = null, usage = {}, content = '', images = [], finish_reason = '', error = null, status = 502;
   try {
-    const res = await fetch(env.UPSTREAM_URL + '/chat/completions', {
-      method: 'POST',
-      headers: { authorization: `Bearer ${env.UPSTREAM_API_KEY}`, 'content-type': 'application/json' },
-      body: JSON.stringify(body),
-    });
+    const res = await complete(env, body, 1);
     if (!res.ok || !res.body) {
       let j = null;
       try { j = await res.json(); } catch {}
