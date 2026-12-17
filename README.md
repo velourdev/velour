@@ -5,8 +5,8 @@
 <h1 align="center">Velour</h1>
 
 <p align="center">
-  The first uncensored AI model marketplace on Robinhood Chain.<br>
-  Try them, compare them, run them through one API. Nothing cut.
+  The first uncensored AI marketplace for hosted and local models on Robinhood Chain.<br>
+  Use one API, or run them on your own Mac. Nothing cut.
 </p>
 
 <p align="center">
@@ -21,7 +21,8 @@ Velour is a single place to find and run open, uncensored AI models.
 
 - **Catalogue**: browse models with a plain description of what each one is good at.
 - **Try**: 10 free messages on the low-cost models, no sign-up.
-- **Run**: one account, one balance and one API across every model.
+- **Run**: one account, one balance and one API across every hosted model.
+- **Run locally**: download open models and run them on your own Mac with the [Velour CLI](https://github.com/velourdev/cli).
 - **Pay as you go**: top up with USDG on Robinhood Chain, from $1, with no gas to pay. Models are charged at cost, with no markup.
 - **Earn**: holders of $VELOUR will claim credit from a daily pool once the token is live.
 
