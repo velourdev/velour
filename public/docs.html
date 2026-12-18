@@ -288,6 +288,8 @@ print(res.json()["choices"][0]["message"]["content"])</pre><button type="button"
 <p>It keeps no state and stores nothing. Each call is passed to the API with your key, so usage comes off your own credit.</p></section><section id="mcp-hosted"><h2>Connect the hosted server</h2>
 <p>Server address, over Streamable HTTP:</p>
 <div class="code"><pre id="c12">https://mcp.velour.sh/mcp</pre><button type="button" data-copy="c12">COPY</button></div>
+<h3 class="dim">Claude Desktop</h3>
+<p>Download <a href="https://github.com/velourdev/mcp/releases/latest/download/velour.mcpb" rel="noopener">velour.mcpb</a> and open it. Claude Desktop shows an install window: click Install, then paste your key in the extension's settings. No config file and nothing else to install.</p>
 <h3 class="dim">Claude Code</h3>
 <div class="code"><pre id="c13">claude mcp add --transport http velour https://mcp.velour.sh/mcp --header "Authorization: Bearer YOUR_KEY"</pre><button type="button" data-copy="c13">COPY</button></div>
 <h3 class="dim">Other clients</h3>

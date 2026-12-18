@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privacy | Velour</title>
+<meta name="description" content="What Velour keeps about you, what it does not, and who else sees your prompts.">
+<link rel="canonical" href="https://velour.sh/privacy">
+<meta name="theme-color" content="#0D0B0B">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/icon-180.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Velour">
+<meta property="og:title" content="Privacy | Velour">
+<meta property="og:description" content="What Velour keeps about you, what it does not, and who else sees your prompts.">
+<meta property="og:url" content="https://velour.sh/privacy">
+<meta property="og:image" content="https://velour.sh/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Velour mark over a dark dithered sky with mountains on the horizon">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@useVelour">
+<meta name="twitter:title" content="Privacy | Velour">
+<meta name="twitter:description" content="What Velour keeps about you, what it does not, and who else sees your prompts.">
+<meta name="twitter:image" content="https://velour.sh/assets/og.jpg">
+<link rel="stylesheet" href="/app.css">
+<style>
+main{max-width:760px;margin:0 auto;padding:0 20px 80px}
+.head{padding:56px 0 24px}
+.head h1{font-weight:400;font-size:clamp(44px,9vw,112px);line-height:1;letter-spacing:-.08em}
+.head p{margin-top:18px;font-size:19px;line-height:1.3;letter-spacing:-.02em}
+.head small{display:block;margin-top:14px;font-family:var(--mono);font-size:12px;color:var(--dim)}
+h2{margin-top:44px;padding-bottom:12px;border-bottom:1px solid var(--line);font-weight:500;font-size:24px;letter-spacing:-.05em}
+main p,main li{font-size:15px;line-height:1.5}
+main p{margin-top:14px}
+main ul{margin-top:12px;padding-left:20px;display:grid;gap:8px}
+main a{text-decoration:underline;text-underline-offset:3px}
+@media (max-width:640px){.bar .newthread,.bar .soc{display:none}main{padding:0 14px 60px}.head{padding:36px 0 12px}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="/" aria-label="Velour home">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.6" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="10.9" y="1" width="2.2" height="22" fill="currentColor"/></svg>
+    Velour
+  </a>
+  <nav><a href="/models">MODELS</a><a href="/chat">CHAT</a><a href="/earn">EARN</a><a href="/token">$VELOUR</a><a href="/keys">KEYS</a><a href="/docs">DOCS</a></nav>
+  <span class="grow"></span>
+  <span class="soc"><a class="ic" href="https://github.com/velourdev/velour" rel="noopener" aria-label="Velour on GitHub" title="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a><a class="ic" href="https://x.com/useVelour" rel="noopener" aria-label="Velour on X" title="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a></span>
+  <a class="btn quiet" href="#" data-wallet>WALLET</a>
+  <a class="btn newthread" href="/chat">NEW THREAD</a>
+</header>
+
+<main>
+  <section class="head">
+    <h1>Privacy</h1>
+    <p>Velour keeps as little as it can. Your chats are not stored on our servers.</p>
+    <small>Last updated 18 December 2026</small>
+  </section>
+
+  <section>
+    <h2>Your chats</h2>
+    <p>Chats in the Velour app are saved only in your own browser, so they stay on your device until you clear them. Our servers pass each message to the model and send the reply back. They do not keep the text of your prompts or the replies.</p>
+    <p>To answer you, a prompt has to reach the company that runs the model. That company handles it under its own terms, which can include keeping logs.</p>
+  </section>
+
+  <section>
+    <h2>What we keep</h2>
+    <ul>
+      <li><b>Wallet accounts:</b> your wallet address, your credit, what you have spent, and when you joined.</li>
+      <li><b>Access keys:</b> a one-way hash of each key, its name, and when it was last used. We cannot see the key itself after you make it.</li>
+      <li><b>Guests:</b> a random guest id, a one-way hash of your IP address, and how many free messages you have used. This is only to keep the free limit fair.</li>
+      <li><b>Top-ups and Earn:</b> payments and token balances, which are public on Robinhood Chain anyway, and the credit you have claimed.</li>
+      <li><b>Spending records:</b> the cost of each request, so your credit is charged correctly. Not its content.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Cookies</h2>
+    <p>Two cookies, both needed for the app to work. <code>velour_session</code> keeps you signed in for up to 30 days. <code>velour_guest</code> counts free messages for up to a year. No ads, no trackers, no analytics.</p>
+  </section>
+
+  <section>
+    <h2>The MCP server and the API</h2>
+    <p>The hosted MCP server and the API work the same way as the app. They pass each request to the model with your key and keep no prompts or replies. The local MCP server runs on your own machine and talks only to the Velour API.</p>
+  </section>
+
+  <section>
+    <h2>Local models</h2>
+    <p>Models run with the Velour CLI never leave your computer. The CLI downloads model files from Hugging Face, and after that your chats stay on your machine.</p>
+  </section>
+
+  <section>
+    <h2>Who runs this for us</h2>
+    <p>Velour runs on Cloudflare, which handles every request and keeps short-lived logs to run its network. We do not sell or share your data with anyone else.</p>
+  </section>
+
+  <section>
+    <h2>Questions or removal</h2>
+    <p>To ask a question or have your wallet's records removed, write to <a href="mailto:arez@velour.sh">arez@velour.sh</a>. Records on Robinhood Chain are public and cannot be removed by anyone.</p>
+  </section>
+</main>
+</body>
+</html>
