@@ -43,6 +43,9 @@
     "TOKEN_ADDRESS": "0x6ec991f45a2f16b87c98a7388afebe9b1ee66f1a",
     "TOKEN_START_BLOCK": "140346737",
     "TOKEN_EXCLUDE": "0xa55dfa4687e9739b866cf1739b9989aadd87605d",
+    // The launchpad hook and the $VELOUR pool in it. With both set, creator fees are read from the chain every day.
+    "FEE_HOOK": "0xb496109611aafb4f4b3792fff19f7bc80e5d65cc",
+    "FEE_POOL_ID": "0x325e0f0a727c131f03dfdd6200b01a3458d4f54b76f8b709d466ae1f188294e9",
     "MARKUP": "0",
     "TREASURY_ADDRESS": "0x8Da745DFa9726040983D2CeBCC4dF51cB91857dc",
     "TOPUP_MIN_USD": "1",

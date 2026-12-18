@@ -4,6 +4,11 @@
 import { servers, scrub } from './chain.js';
 
 const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
+// The launchpad hook logs one fee event per trade: [_, launchpad fee, creator tax, _], paid in ETH.
+// Velour keeps the creator tax and the launchpad's share of its own fee that it passes on to the creator.
+const FEE_EVENT = '0xc532c43b3423e14ef72748f1c8291238829ca0af8ba9b67975ad1483485a4b4d';
+const LAUNCHES = '0xad091230';   // launches(bytes32); word 7 is the launchpad's share of its fee, in basis points
+const PRICE_WAIT = 1800;         // seconds a snapshot waits for an ETH price before it goes ahead without the fees
 const ZERO = '0x0000000000000000000000000000000000000000';
 const DEAD = '0x000000000000000000000000000000000000dead';
 const DAY = 86400;
@@ -39,6 +44,9 @@ export function earnConfig(env) {
     revenueShare: share(env.EARN_REVENUE_SHARE, 0.5),   // of platform revenue
     feeShare: share(env.EARN_FEE_SHARE, 0.1),           // of the token's creator trading fees
     exclude: new Set([ZERO, DEAD, token, ...extra]),
+    // Creator fees are read from the chain when both are set, and added to whatever the operator reports.
+    feeHook: isAddr(String(env.FEE_HOOK || '').toLowerCase()) ? String(env.FEE_HOOK).toLowerCase() : null,
+    feePool: /^0x[0-9a-f]{64}$/.test(String(env.FEE_POOL_ID || '').toLowerCase()) ? String(env.FEE_POOL_ID).toLowerCase() : null,
   };
 }
 
@@ -101,11 +109,17 @@ export async function earnTick(env) {
     const last = Number(await getState(db, 'last_block')) || cfg.start - 1;
     const synced = await sync(cfg, db, last, target);
     const unchecked = await classify(cfg, db);
+    const feesTo = auto(cfg) ? await syncFees(cfg, db, target) : target;
 
-    let snapshot = null;
-    if (pending && synced >= target && unchecked === 0) snapshot = await takeSnapshot(cfg, env, db, pendingDay, pendingBlock);
+    let snapshot = null, price = null, ready = pending && synced >= target && feesTo >= target && unchecked === 0;
+    if (ready && auto(cfg) && BigInt((await getState(db, 'fees_wei')) || '0') > 0n) {
+      price = await ethPrice();
+      // Without a price the fees wait for the next day rather than being guessed.
+      if (!price && t - Date.parse(pendingDay + 'T00:00:00Z') / 1000 < PRICE_WAIT) ready = false;
+    }
+    if (ready) snapshot = await takeSnapshot(cfg, env, db, pendingDay, pendingBlock, price);
     const expired = await expire(db, t);
-    return { live: true, head, synced, target, pending: snapshot ? null : pending, unchecked, snapshot, expired };
+    return { live: true, head, synced, feesTo, target, pending: snapshot ? null : pending, unchecked, snapshot, expired };
   } finally {
     await db.prepare("UPDATE earn_state SET value = '0' WHERE key = 'lock'").run();
   }
@@ -133,6 +147,69 @@ async function sync(cfg, db, last, target) {
     last = to;
   }
   return last;
+}
+
+const auto = cfg => Boolean(cfg.feeHook && cfg.feePool);
+
+// Velour's part of one fee event, in wei. `keep` is what the launchpad passes on of its own fee, in basis points.
+export function creatorWei(data, keep) {
+  const word = i => BigInt('0x' + (String(data).slice(2 + i * 64, 2 + (i + 1) * 64) || '0'));
+  return word(2) + word(1) * BigInt(keep) / 10000n;
+}
+
+// Follows the launchpad's fee events up to `target` and adds Velour's part to fees_wei.
+export async function syncFees(cfg, db, target) {
+  let last = Number(await getState(db, 'fee_block')) || cfg.start - 1;
+  if (last >= target) return last;
+  const saved = await getState(db, 'fee_keep_bps');
+  let keep = Number(saved);
+  if (saved == null || saved === '' || !(keep >= 0 && keep <= 10000)) {
+    const words = await rpc(cfg, 'eth_call', [{ to: cfg.feeHook, data: LAUNCHES + cfg.feePool.slice(2) }, 'latest']);
+    const share = parseInt(String(words).slice(2 + 7 * 64, 2 + 8 * 64), 16);
+    if (!(share >= 0 && share <= 10000)) throw new Error('Could not read the launchpad fee share');
+    keep = 10000 - share;
+    await setState(db, 'fee_keep_bps', keep).run();
+  }
+  let span = MAX_SPAN;
+  for (let calls = 0; last < target && calls < LOG_CALLS; calls++) {
+    const to = Math.min(target, last + span);
+    let logs;
+    try {
+      logs = await rpc(cfg, 'eth_getLogs', [{ address: cfg.feeHook, topics: [FEE_EVENT, cfg.feePool], fromBlock: hex(last + 1), toBlock: hex(to) }]);
+    } catch (err) {
+      if (span <= MIN_SPAN) throw err;
+      span = Math.max(MIN_SPAN, Math.floor(span / 4));
+      continue;
+    }
+    if (logs.length >= 9000 && to - last > MIN_SPAN) {
+      span = Math.max(MIN_SPAN, Math.floor((to - last) / 4));
+      continue;
+    }
+    let add = 0n;
+    for (const l of logs) if (!l.removed) add += creatorWei(l.data, keep);
+    const had = BigInt((await getState(db, 'fees_wei')) || '0');
+    // The total and the block it reaches are written together, so a stopped run never counts a fee twice.
+    await db.batch([setState(db, 'fees_wei', (had + add).toString()), setState(db, 'fee_block', to)]);
+    last = to;
+  }
+  return last;
+}
+
+// ETH in US dollars from two public sources. Both must agree within 3% when both answer.
+export async function ethPrice() {
+  const get = async (url, pick) => {
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(6000), headers: { accept: 'application/json' } });
+      const n = Number(pick(await r.json()));
+      return r.ok && n > 100 && n < 100000 ? n : null;
+    } catch { return null; }
+  };
+  const [a, b] = await Promise.all([
+    get('https://api.coinbase.com/v2/prices/ETH-USD/spot', d => d && d.data && d.data.amount),
+    get('https://api.coingecko.com/api/v3/simple/price?ids=ethereum&vs_currencies=usd', d => d && d.ethereum && d.ethereum.usd),
+  ]);
+  if (a && b) return Math.abs(a - b) / Math.min(a, b) <= 0.03 ? (a + b) / 2 : null;
+  return a || b || null;
 }
 
 // Applies logs in order. Each write carries the block it reaches, so a stopped run never counts a transfer twice.
@@ -209,7 +286,7 @@ async function reported(db) {
   return { revenue: Number(await getState(db, 'revenue_micro')) || 0, fees: Number(await getState(db, 'fees_micro')) || 0 };
 }
 
-async function takeSnapshot(cfg, env, db, day, block) {
+async function takeSnapshot(cfg, env, db, day, block, price = null) {
   const held = (await db.prepare('SELECT address, balance FROM earn_holders WHERE contract = 0 AND units >= ?1').bind(cfg.min).all())
     .results.filter(h => !cfg.exclude.has(h.address));
   const prev = await db.prepare('SELECT day, pool_micro, claimed_micro FROM earn_days WHERE day < ?1 ORDER BY day DESC LIMIT 1').bind(day).first();
@@ -222,8 +299,12 @@ async function takeSnapshot(cfg, env, db, day, block) {
   // Today's pool: a share of platform revenue, a share of the token's creator trading fees,
   // and whatever went unclaimed the day before.
   const source = await reported(db);
+  // Fees read from the chain are priced once, here, at the ETH price of the snapshot.
+  const wei = auto(cfg) ? BigInt((await getState(db, 'fees_wei')) || '0') : 0n;
+  const onchain = price && wei > 0n ? Math.floor(Number(wei / 10n ** 9n) / 1e9 * price * 1e6) : 0;
+  const fees = source.fees + onchain;
   const fromRevenue = Math.floor(source.revenue * cfg.revenueShare);
-  const fromFees = Math.floor(source.fees * cfg.feeShare);
+  const fromFees = Math.floor(fees * cfg.feeShare);
   let pool = fromRevenue + fromFees + (prev ? Math.max(0, prev.pool_micro - prev.claimed_micro) : 0);
   const cap = Number(env.EARN_POOL_MAX_USD) || 0;
   if (cap > 0) pool = Math.min(pool, Math.round(cap * 1e6));
@@ -254,10 +335,11 @@ async function takeSnapshot(cfg, env, db, day, block) {
     db.prepare(
       'INSERT OR REPLACE INTO earn_days (day, block, pool_micro, revenue_micro, fees_micro, eligible, wallets, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)'
     ).bind(day, block, pool, fromRevenue, fromFees, total.toString(), wallets, now()),
-    // The reported amounts are used once; the next day starts from zero.
-    db.prepare("DELETE FROM earn_state WHERE key IN ('pending', 'revenue_micro', 'fees_micro')"),
+    // The reported amounts are used once; the next day starts from zero. Unpriced fees wait for the next snapshot.
+    db.prepare(`DELETE FROM earn_state WHERE key IN ('pending', 'revenue_micro', 'fees_micro'${onchain ? ", 'fees_wei'" : ''})`),
+    ...(onchain ? [setState(db, 'last_fee', JSON.stringify({ day, eth: Number(wei / 10n ** 9n) / 1e9, price, usd: onchain / 1e6 }))] : []),
   ]);
-  return { day, block, pool: pool / 1e6, wallets, holders: rows.length };
+  return { day, block, pool: pool / 1e6, wallets, holders: rows.length, feesEth: Number(wei / 10n ** 9n) / 1e9, price, feesUsd: onchain / 1e6 };
 }
 
 /* ---------- credit: claim, spend order, expiry ---------- */
