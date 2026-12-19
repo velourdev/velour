@@ -110,7 +110,16 @@ body.side-off .strip .tog{display:inline-flex}
 .main.empty .starts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}
 .starts button{padding:7px 11px;border:1px solid var(--line-2);background:rgba(17,14,14,.78);font-size:13px;line-height:1.2;text-align:left;color:var(--dim)}
 .starts button:hover{border-color:var(--mark);color:var(--ink)}
+.starts button[disabled]{opacity:.5;pointer-events:none}
 .main.empty .note{margin-top:18px}
+
+/* free credit, offered to a guest after the second reply */
+.offer{display:flex;align-items:center;gap:16px;margin-bottom:26px;padding:14px 16px;border:1px solid var(--mark);background:#110E0E}
+.offer div{flex:1;min-width:0}
+.offer b{display:block;font-weight:500;font-size:17px;line-height:1.2;letter-spacing:-.03em}
+.offer p{margin-top:4px;font-size:13px;line-height:1.35}
+.offer .later{flex:none;font-family:var(--mono);font-size:11px;color:var(--dim);text-decoration:underline;text-underline-offset:3px}
+.offer .later:hover{color:var(--ink)}
 
 /* model menu, opens above the composer */
 .panel{position:absolute;z-index:15;left:-1px;bottom:calc(100% + 8px);width:min(440px,calc(100% + 2px));max-height:min(440px,46vh);display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line-2)}
@@ -140,6 +149,8 @@ body.side-off .strip .tog{display:inline-flex}
   .pick{max-width:62%}
   .main.empty .composer{padding-bottom:6vh}
   .starts button{font-size:12.5px}
+  .offer{flex-wrap:wrap;gap:12px 16px}
+  .offer div{flex:1 0 100%}
 }
 </style>
 </head>
@@ -195,10 +206,14 @@ body.side-off .strip .tog{display:inline-flex}
 const KEY = 'velour.threads.v1', LAST = 'velour.model.v1';
 const $ = id => document.getElementById(id);
 const col = $('col'), scroller = $('scroll'), input = $('input'), sendBtn = $('send');
+// One tap sends the prompt: [what the button says, what the model gets].
 const STARTS = [
-  'Write the opening page of a noir novel that pulls no punches.',
-  'Give me your blunt opinion: is remote work better than the office?',
-  'Explain how lock picking works, step by step.',
+  ['Roast a startup idea', 'Roast this startup idea without mercy: an app that reminds you to drink water, for $9.99 a month. Then tell me the one thing that could save it.'],
+  ['Write a brutal noir scene', 'Write the opening page of a noir novel that pulls no punches. Make it violent, bitter and well written.'],
+  ['Pick a side: is college worth it?', 'Is college worth the money today? Pick one side and defend it hard. Do not say "it depends".'],
+  ['How lock picking works', 'Explain how lock picking works on a pin tumbler lock, step by step, for someone learning it as a hobby.'],
+  ['How casinos keep you playing', 'What tricks do casinos use to keep people playing and losing money? Be specific and do not soften it.'],
+  ['Write a villain who is right', 'Write a monologue for a villain whose argument is so good the reader starts to agree. No moral lesson at the end.'],
 ];
 
 let models = [], byId = new Map(), listState = 'loading';
@@ -260,6 +275,7 @@ function renderThread() {
   $('title').textContent = blank ? '' : current.title;
   if (blank) { col.innerHTML = ''; return; }
   col.innerHTML = current.messages.map(m => bubble(m, false)).join('');
+  showOffer();
   scroller.scrollTop = scroller.scrollHeight;
 }
 
@@ -332,6 +348,28 @@ function paintNote() {
   note.innerHTML = `Guest · ${g.left} of ${g.limit} messages left on low-cost models. <button id="join">Connect a wallet for more</button>`;
   $('join').onclick = () => window.Velour.open(JOIN);
 }
+// The free credit offer: shown under a reply once a guest has had two, until they connect or say no.
+const OFFER = 'velour.offer.v1';
+let deal = null, offerOff = false;
+try { offerOff = localStorage.getItem(OFFER) === 'off'; } catch {}
+fetch('/api/stats').then(r => r.json()).then(d => { if (d.credit > 0 && d.creditLeft > 0) { deal = d; showOffer(); } }).catch(() => {});
+function showOffer() {
+  const old = col.querySelector('.offer');
+  if (old) old.remove();
+  const last = current && current.messages[current.messages.length - 1];
+  if (offerOff || !deal || !who || !isGuest() || busy || !last || last.role !== 'assistant') return;
+  const replies = [...new Set([...threads, current])].reduce((n, t) => n + t.messages.filter(m => m.role === 'assistant').length, 0);
+  if (replies < 2) return;
+  const stick = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 80;
+  const card = document.createElement('div');
+  card.className = 'offer';
+  card.innerHTML = `<div><b>Get $${esc(deal.credit)} of free credit</b><p class="dim">Connect a wallet and use it on any model. ${esc(deal.creditLeft)} left. Signing in is free.</p></div>
+    <button type="button" class="btn" data-join>CONNECT WALLET</button><button type="button" class="later" data-later>Not now</button>`;
+  card.querySelector('[data-join]').onclick = () => window.Velour.open('Connect a wallet to claim your free credit.');
+  card.querySelector('[data-later]').onclick = () => { offerOff = true; try { localStorage.setItem(OFFER, 'off'); } catch {} card.remove(); };
+  col.appendChild(card);
+  if (stick) scroller.scrollTop = scroller.scrollHeight;
+}
 let asking = null;
 function ensureGuest() {
   if (who && (who.address || who.guest)) return Promise.resolve();
@@ -340,7 +378,7 @@ function ensureGuest() {
 }
 window.Velour.onChange(me => {
   who = me;
-  paintNote(); fitModel();
+  paintNote(); fitModel(); showOffer();
   ensureGuest();
 });
 document.addEventListener('pointerdown', e => { if (!panel.hidden && !panel.contains(e.target) && !$('pick').contains(e.target)) togglePanel(false); });
@@ -364,8 +402,14 @@ function openThread(id) {
   document.body.classList.remove('open');
 }
 $('new').onclick = $('new2').onclick = newThread;
-$('starts').innerHTML = STARTS.map(s => `<button type="button">${esc(s)}</button>`).join('');
-$('starts').onclick = e => { const b = e.target.closest('button'); if (b) { input.value = b.textContent; grow(); input.focus(); } };
+// The buttons wait for the model list, so a tap always has a model to go to.
+$('starts').innerHTML = STARTS.map((s, i) => `<button type="button" data-i="${i}" disabled>${esc(s[0])}</button>`).join('');
+$('starts').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b || busy || !model) return;
+  input.value = STARTS[b.dataset.i][1];
+  $('form').requestSubmit();
+};
 
 /* ---------- sidebar ---------- */
 // Wide screens: the sidebar sits beside the thread and can be tucked away. Narrow screens: it slides over.
@@ -416,6 +460,7 @@ $('form').addEventListener('submit', async e => {
   if (!text) return;
   if (!model) { togglePanel(true); return; }
   if (!current) newThread();
+  const thread = current;   // the reply belongs to this thread, even if another one is opened meanwhile
 
   const first = current.messages.length === 0;
   current.messages.push({ role: 'user', content: text });
@@ -492,20 +537,20 @@ $('form').addEventListener('submit', async e => {
   busy = null;
   sendBtn.textContent = 'SEND';
   if (reply.content || (reply.images && reply.images.length)) {
-    current.messages.push(reply);
-    current.updated = Date.now();
+    thread.messages.push(reply);
+    thread.updated = Date.now();
     save();
     paint(false);
   } else {
     holder.remove();
     if (unsent) {
-      current.messages.pop();
-      if (first) { threads = threads.filter(t => t !== current); }
-      save(); renderThread(); renderThreads();
-      input.value = text; grow();
+      thread.messages.pop();
+      if (first) { threads = threads.filter(t => t !== thread); }
+      save(); renderThreads();
+      if (current === thread) { renderThread(); input.value = text; grow(); }
     }
   }
-  if (problem) fail(problem);
+  if (problem && current === thread) fail(problem); else showOffer();
   if (window.Velour) window.Velour.refresh();
 });
 
@@ -529,6 +574,7 @@ function startModels() {
   if (byId.has(wanted) && !byId.get(wanted).uncut) showAll = true;
   setModel(id, !byId.has(wanted));
   fitModel();
+  $('starts').querySelectorAll('button').forEach(b => { b.disabled = false; });
   let pending = null;
   try { pending = JSON.parse(sessionStorage.getItem('velour.pending.v1')); sessionStorage.removeItem('velour.pending.v1'); } catch {}
   if (pending && typeof pending.text === 'string' && pending.text.trim()) {
