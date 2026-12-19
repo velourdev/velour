@@ -115,7 +115,7 @@ async function pages(request, url, env, ctx) {
   const docs = env.DOCS_HOST;
   if (docs && host === docs) {
     if (url.pathname === '/' || /^\/docs\/?$/.test(url.pathname)) return env.ASSETS.fetch(new Request(new URL('/docs', url), request));
-    if (root && /^\/(models|chat|local|earn|token|keys)\/?$/.test(url.pathname)) return Response.redirect(`https://${root}${url.pathname}${url.search}`, 302);
+    if (root && /^\/(models|chat|compare|local|earn|token|keys)\/?$/.test(url.pathname)) return Response.redirect(`https://${root}${url.pathname}${url.search}`, 302);
   } else if (docs && root && (host === root || host.endsWith('.' + root)) && /^\/docs\/?$/.test(url.pathname)) {
     return Response.redirect(`https://${docs}/`, 302);
   }
@@ -671,7 +671,8 @@ async function chat(request, url, env, ctx) {
     if (!allowed.has(model)) {
       return json({ error: 'Guests can use the low-cost models. Connect a wallet to open the full catalogue.', code: 'guest_model' }, 403);
     }
-    backups = GUEST_BACKUP.filter(id => id !== model && allowed.has(id));
+    // Compare asks for one exact model: an answer from a different one would be a false result.
+    backups = body.exact === true ? [] : GUEST_BACKUP.filter(id => id !== model && allowed.has(id));
     spend = await guestSpend(request, env, guest);
     if (spend.refused) {
       const waiting = spend.refused === 'ip'

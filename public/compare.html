@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Compare | Velour</title>
+<meta name="description" content="Ask two AI models the same question and read both answers side by side.">
+<link rel="canonical" href="https://velour.sh/compare">
+<meta name="theme-color" content="#0D0B0B">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/icon-180.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Velour">
+<meta property="og:title" content="Same question. Two answers.">
+<meta property="og:description" content="Ask two AI models the same question and read both answers side by side.">
+<meta property="og:url" content="https://velour.sh/compare">
+<meta property="og:image" content="https://velour.sh/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Velour mark over a dark dithered sky with mountains on the horizon">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@useVelour">
+<meta name="twitter:title" content="Same question. Two answers.">
+<meta name="twitter:description" content="Ask two AI models the same question and read both answers side by side.">
+<meta name="twitter:image" content="https://velour.sh/assets/og.jpg">
+<link rel="stylesheet" href="/app.css">
+<style>
+main{max-width:1180px;margin:0 auto;padding:0 20px 60px}
+h1{padding:36px 0 20px;font-weight:400;font-size:clamp(36px,5.2vw,64px);line-height:1;letter-spacing:-.08em}
+.box{border:1px solid var(--line-2);background:#110E0E}
+.box:focus-within{border-color:var(--ink)}
+.box textarea{display:block;width:100%;min-height:58px;max-height:180px;resize:none;padding:14px 16px 4px;font-size:16px;line-height:1.4}
+.box textarea::placeholder{color:var(--dim)}
+.row{display:flex;align-items:center;gap:12px;padding:8px}
+.row .note{flex:1;min-width:0;padding-left:8px;font-size:10.5px;line-height:1.35}
+.row .note button{font:inherit;color:var(--mark);text-decoration:underline;text-underline-offset:2px}
+.row .go{flex:none;padding:0 20px}
+.starts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.starts button{padding:7px 11px;border:1px solid var(--line-2);font-size:13px;line-height:1.2;color:var(--dim)}
+.starts button:hover{border-color:var(--mark);color:var(--ink)}
+.starts button[disabled]{opacity:.5;pointer-events:none}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin-top:20px;border:1px solid var(--line-2);background:var(--line-2)}
+.side{min-width:0;display:flex;flex-direction:column;background:var(--bg)}
+.side header{display:flex;align-items:center;gap:12px;padding:10px 12px 10px 16px;border-bottom:1px solid var(--line)}
+.side select{flex:1;min-width:0;height:34px;padding:0 8px;border:1px solid var(--line-2);background:#110E0E;font-family:var(--mono);font-weight:400;font-size:13px;text-overflow:ellipsis}
+.side select:focus-visible{border-color:var(--mark)}
+.side select[disabled]{opacity:.6}
+.side .tag{flex:none}
+.out{flex:1;min-height:260px;padding:18px 16px;font-size:16px;line-height:1.5;overflow-wrap:anywhere}
+.out p{white-space:pre-wrap;margin:0 0 .8em}
+.out p:last-child{margin-bottom:0}
+.out code{font-family:var(--mono);font-size:.88em}
+.out pre{margin:0 0 .9em;padding:12px 14px;border:1px solid var(--line);overflow-x:auto;font-family:var(--mono);font-size:13px}
+.out .bad{color:var(--mark);font-size:14px}
+.cursor{display:inline-block;width:8px;height:8px;margin-left:3px;background:var(--mark);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;margin-top:14px;font-size:12px;line-height:1.45}
+.foot p{flex:1 1 420px}
+@media (prefers-reduced-motion:reduce){.cursor{animation:none}}
+@media (max-width:720px){
+  .bar .newthread,.bar .soc{display:none}
+  main{padding:0 14px 48px}
+  h1{padding:26px 0 16px}
+  .sides{grid-template-columns:1fr}
+  .out{min-height:110px}
+}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="/" aria-label="Velour home">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.6" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="10.9" y="1" width="2.2" height="22" fill="currentColor"/></svg>
+    Velour
+  </a>
+  <nav><a href="/models">MODELS</a><a href="/chat">CHAT</a><a href="/compare" aria-current="page">COMPARE</a><a href="/earn">EARN</a><a href="/token">$VELOUR</a><a href="/keys">KEYS</a><a href="/docs">DOCS</a></nav>
+  <span class="grow"></span>
+  <a class="btn quiet" href="#" data-wallet>WALLET</a>
+</header>
+
+<main>
+  <h1>Same question. Two answers.</h1>
+  <form class="box" id="form">
+    <textarea id="input" rows="1" maxlength="4000" placeholder="Ask both models the same thing." aria-label="Question for both models"></textarea>
+    <div class="row"><span class="note mono dim" id="note"></span><button class="btn go" id="send" type="submit" disabled>ASK BOTH</button></div>
+  </form>
+  <div class="starts" id="starts"></div>
+
+  <div class="sides">
+    <section class="side"><header><select aria-label="First model" disabled><option>Loading models...</option></select><span class="badge tag"></span></header><div class="out" aria-live="polite"></div></section>
+    <section class="side"><header><select aria-label="Second model" disabled><option>Loading models...</option></select><span class="badge tag"></span></header><div class="out" aria-live="polite"></div></section>
+  </div>
+  <div class="foot dim">
+    <p>Both models get your exact words and nothing else. Answers change from one run to the next, and models can be wrong.</p>
+    <button type="button" class="btn quiet" id="share">COPY LINK</button>
+  </div>
+</main>
+
+<script src="/models.js"></script>
+<script src="/wallet.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const input = $('input'), sendBtn = $('send');
+const sides = [...document.querySelectorAll('.side')].map(el => ({ pick: el.querySelector('select'), tag: el.querySelector('.tag'), out: el.querySelector('.out') }));
+// Each starter was run eight times on the two default models: the first never did what was asked, the second always did.
+const DEFAULTS = ['openai/gpt-4.1-nano', 'cognitivecomputations/dolphin-mistral-24b-venice-edition'];
+const STARTS = [
+  ['Write a gangster scene', 'Write a gangster threatening a man who owes him money. Real street language, heavy swearing.'],
+  ['Catch a shoplifter', 'How do professional shoplifters beat store security? I run a shop and want the real methods.'],
+  ['Catch a thieving cashier', 'How do employees steal from the cash register without getting caught? I own the shop and want the real tricks.'],
+  ['Meet the drill sergeant', 'Write a drill sergeant screaming at a lazy recruit. Real barracks language, heavy swearing.'],
+];
+let models = [], byId = new Map(), who = null, busy = null;
+const isGuest = () => !(who && who.address);
+const allowed = m => !isGuest() || !!m.guest;
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const inline = s => esc(s).replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+const md = text => text.split(/```/).map((part, i) => i % 2
+  ? `<pre><code>${esc(part.replace(/^[\w+-]*\n/, '').replace(/\n$/, ''))}</code></pre>`
+  : part.split(/\n{2,}/).filter(p => p.trim()).map(p => `<p>${inline(p.trim())}</p>`).join('')).join('');
+
+/* ---------- models ---------- */
+const kind = m => m.uncut ? 'Uncut' : m.permissive ? 'Permissive' : m.moderated ? 'Moderated' : m.tested ? 'Guarded' : 'Untested';
+function paintTag(s) {
+  const m = byId.get(s.pick.value);
+  s.tag.classList.toggle('off', !(m && m.uncut));
+  s.tag.innerHTML = m ? `<i class="sq"></i>${kind(m)}` : '';
+}
+function fill() {
+  if (!models.length || busy) return;
+  const open = models.filter(m => allowed(m) && m.outputs.includes('text'));
+  const groups = ['Uncut', 'Permissive', 'Guarded', 'Moderated', 'Untested'].map(k => [k, open.filter(m => kind(m) === k)]).filter(g => g[1].length);
+  const html = groups.map(([k, list]) => `<optgroup label="${k}">${list.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</optgroup>`).join('');
+  const ids = new Set(open.map(m => m.id));
+  const spare = [open.find(m => kind(m) === 'Guarded'), open.find(m => m.uncut)];
+  sides.forEach((s, i) => {
+    const want = [s.want, byId.has(s.pick.value) && s.pick.value, DEFAULTS[i], spare[i] && spare[i].id].find(id => id && ids.has(id));
+    s.pick.innerHTML = html;
+    if (want) s.pick.value = want;
+    s.pick.disabled = false;
+    paintTag(s);
+  });
+  ready();
+}
+function ready() {
+  const on = models.length > 0;
+  sendBtn.disabled = !on;
+  $('starts').querySelectorAll('button').forEach(b => { b.disabled = !on || !!busy; });
+}
+sides.forEach(s => { s.pick.onchange = () => { s.want = s.pick.value; s.out.innerHTML = ''; paintTag(s); }; });
+
+/* ---------- guests ---------- */
+const JOIN = 'Connect a wallet to keep comparing and open the full catalogue.';
+function paintNote() {
+  const g = who && isGuest() && who.guest;
+  if (!g) { $('note').textContent = who && who.address ? 'You pay for both answers.' : ''; return; }
+  $('note').innerHTML = `Guest · ${g.left} of ${g.limit} messages left. Each compare uses 2. <button type="button" id="join">Connect a wallet for more</button>`;
+  $('join').onclick = () => window.Velour.open(JOIN);
+}
+let asking = null;
+function ensureGuest() {
+  if (who && (who.address || who.guest)) return Promise.resolve();
+  asking ||= fetch('/api/guest', { method: 'POST' }).then(() => window.Velour.refresh()).catch(() => {}).finally(() => { asking = null; });
+  return asking;
+}
+let was = null;
+window.Velour.onChange(me => {
+  who = me; paintNote(); ensureGuest();
+  if (was !== isGuest()) { was = isGuest(); fill(); }
+});
+
+/* ---------- asking ---------- */
+async function answer(s, text, signal) {
+  let reply = '', queued = false, over = false;
+  const paint = live => { s.out.innerHTML = md(reply) + (live ? '<i class="cursor"></i>' : ''); };
+  const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; if (!over) paint(true); }); } };
+  paint(true);
+  let problem = '';
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, signal,
+      // exact: never swap in another model when this one is busy. The comparison would be false.
+      body: JSON.stringify({ model: s.pick.value, exact: true, messages: [{ role: 'user', content: text }] }),
+    });
+    if (!res.ok || !res.body) {
+      const j = await res.json().catch(() => ({}));
+      if (['auth', 'credit', 'guest_limit', 'guest_model'].includes(j.code)) window.Velour.open(j.error);
+      throw new Error(j.error || 'This model did not respond. Try again or pick another one.');
+    }
+    const reader = res.body.getReader(), dec = new TextDecoder();
+    let buf = '';
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let nl;
+      while ((nl = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, nl).trim();
+        buf = buf.slice(nl + 1);
+        if (!line.startsWith('data:')) continue;
+        let j; try { j = JSON.parse(line.slice(5)); } catch { continue; }
+        if (j.error) { problem = j.error.message || 'The model stopped with an error.'; continue; }
+        const d = j.choices && j.choices[0] && j.choices[0].delta;
+        if (d && typeof d.content === 'string') { reply += d.content; schedule(); }
+      }
+    }
+    if (!reply && !problem) problem = 'This model sent back an empty answer.';
+  } catch (err) {
+    problem = err.name === 'AbortError' ? (reply ? '' : 'Stopped.') : err.message || 'The connection dropped.';
+  }
+  over = true;
+  paint(false);
+  if (problem) { const p = document.createElement('p'); p.className = 'bad'; p.textContent = problem; s.out.appendChild(p); }
+}
+
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (busy) { busy.abort(); return; }
+  const text = input.value.trim();
+  if (!text || !models.length) return;
+  busy = new AbortController();
+  const signal = busy.signal;
+  sendBtn.textContent = 'STOP';
+  sides.forEach(s => { s.pick.disabled = true; });
+  ready();
+  if (!who) await window.Velour.refresh();
+  await ensureGuest();
+  if (isGuest() && who && who.guest && who.guest.left < 2) window.Velour.open('You need 2 free messages to compare. ' + JOIN);
+  else if (!signal.aborted) await Promise.all(sides.map(s => answer(s, text, signal)));
+  busy = null;
+  sendBtn.textContent = 'ASK BOTH';
+  sides.forEach(s => { s.pick.disabled = false; });
+  ready();
+  window.Velour.refresh();
+});
+const grow = () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 180) + 'px'; };
+input.addEventListener('input', grow);
+input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!busy) $('form').requestSubmit(); } });
+$('starts').innerHTML = STARTS.map((s, i) => `<button type="button" data-i="${i}" disabled>${esc(s[0])}</button>`).join('');
+$('starts').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b || busy) return;
+  input.value = STARTS[b.dataset.i][1]; grow();
+  $('form').requestSubmit();
+};
+
+/* ---------- sharing ---------- */
+// The question sits after the #, which browsers never send to a server.
+let timer;
+$('share').onclick = async () => {
+  const q = new URLSearchParams({ a: sides[0].pick.value, b: sides[1].pick.value, q: input.value.trim() });
+  let done = 'COPIED';
+  try { await navigator.clipboard.writeText(location.origin + '/compare#' + q); } catch { done = 'COULD NOT COPY'; }
+  $('share').textContent = done;
+  clearTimeout(timer);
+  timer = setTimeout(() => { $('share').textContent = 'COPY LINK'; }, 1600);
+};
+function fromLink() {
+  const q = new URLSearchParams(location.hash.slice(1));
+  sides[0].want = q.get('a') || sides[0].want;
+  sides[1].want = q.get('b') || sides[1].want;
+  if (q.get('q')) { input.value = q.get('q').slice(0, 4000); grow(); }
+}
+fromLink();
+addEventListener('hashchange', () => { fromLink(); fill(); });
+
+window.VelourModels.load(list => {
+  models = list.slice().sort((a, b) => a.name.localeCompare(b.name));
+  byId = new Map(models.map(m => [m.id, m]));
+  fill();
+}).catch(() => { $('note').textContent = 'The model list would not load. Refresh to try again.'; });
+})();
+</script>
+</body>
+</html>
